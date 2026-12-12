@@ -1,23 +1,25 @@
 # shashwatx.dev
 
-My personal portfolio site, live at **[shashwatx.dev](https://shashwatx.dev)**.
+My personal portfolio site, live at [shashwatx.dev](https://shashwatx.dev).
 
-I build Python automation and AI tools that save agencies and businesses hours of manual work.
+I'm a student at IIT Roorkee learning to build Python backends and RAG apps, and I write about what I learn.
 
-## Featured project
+## Projects
 
-**[Lead Scraper & AI Enricher](https://github.com/Shashwatx7/lead-scraper)**: turns a Google Maps search into a ready-to-use cold outreach list, with emails and AI-written personal openers, delivered to Google Sheets.
-▶ [Watch the demo](https://www.youtube.com/watch?v=vgTvuZC6kmE)
+- **[Lead Scraper & AI Enricher](https://github.com/Shashwatx7/lead-scraper)**: a Python tool that collects business data from Google Maps, reads their websites and writes the results to Google Sheets using the Gemini API. ▶️ [Watch the demo](https://www.youtube.com/watch?v=vgTvuZC6kmE)
+- **Notes API** (in progress): a FastAPI service for creating notes.
+- **RAG Document Q&A** (planned): ask questions over documents and get answers with their sources.
 
 ## About this site
 
-- Plain HTML and CSS, with no frameworks or build step
-- Responsive layout that works on phones and desktops
+- Plain HTML, CSS and a little JavaScript, with no frameworks or build step
+- Responsive layout with light and dark mode
 - Hosted on GitHub Pages with a custom domain and HTTPS
 
 ## Run locally
 
-```
+```bash
 git clone https://github.com/Shashwatx7/portfolio.git
 ```
+
 Then open `index.html` in your browser.
