@@ -2,144 +2,175 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shashwat | Python Automation & AI Tools</title>
-  <meta name="description" content="I build Python automation and AI tools for agencies and businesses.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👋</text></svg>">
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, sans-serif;
-      background: #0f172a;
-      color: #e2e8f0;
-      line-height: 1.6;
-    }
-
-    main {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: clamp(3rem, 10vw, 6rem) 1.5rem;
-    }
-
-    h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(2rem, 7vw, 3rem);
-      line-height: 1.2;
-    }
-
-    .tagline {
-      margin: 0 0 1.5rem;
-      font-size: clamp(1rem, 3.5vw, 1.2rem);
-      color: #94a3b8;
-    }
-
-    .links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-    }
-
-    .btn {
-      padding: 0.55rem 1.3rem;
-      border: 1px solid #38bdf8;
-      border-radius: 999px;
-      color: #38bdf8;
-      text-decoration: none;
-      transition: background 0.2s, color 0.2s;
-    }
-
-    .btn:hover,
-    .btn.primary {
-      background: #38bdf8;
-      color: #0f172a;
-    }
-
-    h2 {
-      margin: 3.5rem 0 1rem;
-      font-size: 1.4rem;
-    }
-
-    .card {
-      padding: 1.5rem;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      background: #1e293b;
-    }
-
-    .card h3 { margin: 0 0 0.5rem; }
-
-    .card p,
-    .card ul { color: #cbd5e1; }
-
-    .card p { margin: 0 0 1rem; }
-
-    .card ul {
-      margin: 0 0 1.25rem;
-      padding-left: 1.2rem;
-    }
-
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .tag {
-      padding: 0.2rem 0.7rem;
-      border: 1px solid #1e3a5f;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      color: #38bdf8;
-    }
-
-    footer {
-      margin-top: 4rem;
-      font-size: 0.9rem;
-      color: #64748b;
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shashwat Sharma — Python, FastAPI & Technical Writing</title>
+  <meta name="description" content="Python backend developer building FastAPI and RAG systems, and writing clear technical content for developer tools and AI products.">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply saved theme before paint to avoid a flash
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  </script>
 </head>
 <body>
-  <main>
-    <h1>Hi, I'm Shashwat 👋</h1>
-    <p class="tagline">I build Python automation and AI tools that save agencies and businesses hours of manual work. Student at IIT Roorkee.</p>
-    <div class="links">
-      <a class="btn primary" href="mailto:hi@shashwatx.dev">Email me</a>
-      <a class="btn" href="https://github.com/Shashwatx7">GitHub</a>
-    </div> 
 
-    <h2>Projects</h2>
-
-    <article class="card">
-      <h3>Lead Scraper & AI Enricher</h3>
-      <p>Turns a Google Maps search into a ready-to-use cold outreach list in one command.</p>
-      <ul>
-        <li>Finds businesses for any niche and city: name, phone, website, rating, address</li>
-        <li>Scans each website for email addresses</li>
-        <li>Writes a personalised opening line for every lead with AI, using real details from their website</li>
-        <li>Delivers everything to a formatted Google Sheet</li>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a href="#top" class="logo">SS<span>.</span></a>
+      <ul class="nav-links">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#writing">Writing</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#contact">Contact</a></li>
       </ul>
-      <div class="tags">
-        <span class="tag">Python</span>
-        <span class="tag">Apify</span>
-        <span class="tag">Gemini API</span>
-        <span class="tag">BeautifulSoup</span>
-        <span class="tag">Google Sheets API</span>
+      <button id="theme-toggle" class="icon-btn" aria-label="Toggle dark / light theme">◐</button>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero container">
+      <p class="eyebrow">Python · FastAPI · RAG · Technical Writing</p>
+      <h1>I'm learning to build backends &amp; AI apps, and <span class="grad">explaining them clearly.</span></h1>
+      <p class="lead">
+        Hi, I'm <strong>Shashwat Sharma</strong>, a third-year student at IIT Roorkee. I'm learning to build Python APIs and
+        retrieval-augmented generation (RAG) apps, and I write beginner-friendly
+        technical articles about what I build.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">See my projects</a>
+        <a class="btn" href="#contact">Work with me</a>
       </div>
-      <div class="links">
-        <a class="btn primary" href="https://www.youtube.com/watch?v=vgTvuZC6kmE">Watch demo</a>
-        <a class="btn" href="https://github.com/Shashwatx7/lead-scraper">View code</a>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="container section">
+      <h2>Projects</h2>
+      <p class="section-sub">What I've built and what I'm building next.</p>
+
+      <div class="grid">
+        <article class="card featured">
+          <div class="window" aria-hidden="true">
+            <div class="window-bar"><i></i><i></i><i></i><span>lead-scraper</span></div>
+            <pre>search  → Google Maps
+read    → business websites
+write   → AI summary lines
+export  → Google Sheets ✓</pre>
+          </div>
+          <div>
+            <span class="tag">Built</span>
+            <h3>Lead Scraper &amp; AI Enricher</h3>
+            <p>A Python tool that collects business data, reads their websites and writes the results to Google Sheets using the Gemini API.</p>
+            <p class="stack">Python · Apify · Gemini API · BeautifulSoup</p>
+            <div class="card-links">
+              <a href="https://github.com/Shashwatx7/lead-scraper">Code</a>
+              <a href="https://www.youtube.com/watch?v=vgTvuZC6kmE">Demo</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <span class="tag">In progress</span>
+          <h3>Notes API</h3>
+          <p>A FastAPI service for creating and searching notes, built to learn backend fundamentals.</p>
+          <p class="stack">Python · FastAPI · Pydantic</p>
+        </article>
+
+        <article class="card">
+          <span class="tag muted">Planned</span>
+          <h3>RAG Document Q&amp;A</h3>
+          <p>Ask questions over documents and get answers with their sources.</p>
+          <p class="stack">FastAPI · Embeddings · Vector DB</p>
+        </article>
       </div>
-    </article>
-    <h2>Contact</h2>
-    <p class="tagline">Need a lead list, a custom scraper, or an AI automation? Tell me what you need and I'll get back to you within 24 hours.</p>
-    <div class="links">
-      <a class="btn primary" href="mailto:hi@shashwatx.dev">hi@shashwatx.dev</a>
-    </div>
-    <footer>© 2026 Shashwat Sharma</footer>
+    </section>
+
+    <!-- WRITING -->
+    <section id="writing" class="container section">
+      <h2>Writing</h2>
+      <p class="section-sub">Tutorials and explainers for developers.</p>
+
+      <ul class="posts">
+        <li>
+          <div class="post">
+            <span class="post-title">How I built a RAG app with FastAPI</span>
+            <span class="post-meta">Coming soon · Tutorial</span>
+          </div>
+        </li>
+        <li>
+          <div class="post">
+            <span class="post-title">RAG explained for beginners</span>
+            <span class="post-meta">Coming soon · Explainer</span>
+          </div>
+        </li>
+        <li>
+          <div class="post">
+            <span class="post-title">A mistake I made with FastAPI, and how I fixed it</span>
+            <span class="post-meta">Coming soon · Lessons learned</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- SERVICES -->
+    <section id="services" class="container section">
+      <h2>Technical writing services</h2>
+      <p class="section-sub">For developer tools, APIs and AI products.</p>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Tutorials &amp; how-tos</h3>
+          <p>Step-by-step guides with working code that readers can follow.</p>
+        </div>
+        <div class="card">
+          <h3>Docs &amp; explainers</h3>
+          <p>Clear documentation and concept explainers for APIs and AI features.</p>
+        </div>
+        <div class="card">
+          <h3>Blog posts</h3>
+          <p>Developer-focused articles that are accurate and easy to read.</p>
+        </div>
+      </div>
+      <p class="note">Rates and availability: <a href="#contact">get in touch</a>.</p>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="container section">
+      <h2>About</h2>
+      <p>
+        I'm a third-year student at IIT Roorkee, focused on Python backend
+        work with FastAPI and RAG systems. I learn by building, then I write down
+        what I learned so others can skip the confusing parts.
+      </p>
+      <p>
+        <!-- TODO: add 1-2 sentences on what you're learning now and the work you want. -->
+      </p>
+      <p class="skills">
+        <span>Python</span><span>FastAPI</span><span>REST APIs</span>
+        <span>RAG</span><span>Git</span><span>Technical writing</span>
+      </p>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="container section contact">
+      <h2>Contact</h2>
+      <p class="section-sub">Have a project, or want me to write something? Send me a message.</p>
+      <a class="btn primary" href="mailto:shashwat2162007@gmail.com">shashwat2162007@gmail.com</a>
+      <p class="socials">
+        <a href="https://github.com/Shashwatx7">GitHub</a>
+      </p>
+    </section>
+
   </main>
+
+  <footer class="site-footer container">
+    <p>© <span id="year"></span> Shashwat Sharma. Built by hand with HTML &amp; CSS.</p>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>
