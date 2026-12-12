@@ -3,42 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shashwat</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+  <title>Shashwat | Python Automation & AI Tools</title>
+  <meta name="description" content="I build Python automation and AI tools for agencies and businesses.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👋</text></svg>">
   <style>
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 1.5rem;
-      text-align: center;
       font-family: system-ui, sans-serif;
       background: #0f172a;
       color: #e2e8f0;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: clamp(3rem, 10vw, 6rem) 1.5rem;
     }
 
     h1 {
-      margin: 0;
-      font-size: clamp(2rem, 8vw, 3.5rem);
+      margin: 0 0 0.5rem;
+      font-size: clamp(2rem, 7vw, 3rem);
       line-height: 1.2;
     }
 
-    p {
-      margin: 0;
-      font-size: clamp(1rem, 4vw, 1.2rem);
+    .tagline {
+      margin: 0 0 1.5rem;
+      font-size: clamp(1rem, 3.5vw, 1.2rem);
       color: #94a3b8;
     }
 
-    a {
-      margin-top: 0.5rem;
-      padding: 0.6rem 1.4rem;
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      padding: 0.55rem 1.3rem;
       border: 1px solid #38bdf8;
       border-radius: 999px;
       color: #38bdf8;
@@ -46,15 +50,91 @@
       transition: background 0.2s, color 0.2s;
     }
 
-    a:hover {
+    .btn:hover,
+    .btn.primary {
       background: #38bdf8;
       color: #0f172a;
+    }
+
+    h2 {
+      margin: 3.5rem 0 1rem;
+      font-size: 1.4rem;
+    }
+
+    .card {
+      padding: 1.5rem;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      background: #1e293b;
+    }
+
+    .card h3 { margin: 0 0 0.5rem; }
+
+    .card p,
+    .card ul { color: #cbd5e1; }
+
+    .card p { margin: 0 0 1rem; }
+
+    .card ul {
+      margin: 0 0 1.25rem;
+      padding-left: 1.2rem;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .tag {
+      padding: 0.2rem 0.7rem;
+      border: 1px solid #1e3a5f;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: #38bdf8;
+    }
+
+    footer {
+      margin-top: 4rem;
+      font-size: 0.9rem;
+      color: #64748b;
     }
   </style>
 </head>
 <body>
-  <h1>Hi, I'm Shashwat 👋</h1>
-  <p>Student at IIT Roorkee · Portfolio coming soon</p>
-  <a href="https://github.com/Shashwatx7">GitHub</a>
+  <main>
+    <h1>Hi, I'm Shashwat 👋</h1>
+    <p class="tagline">I build Python automation and AI tools that save agencies and businesses hours of manual work. Student at IIT Roorkee.</p>
+    <div class="links">
+      <a class="btn" href="https://github.com/Shashwatx7">GitHub</a>
+    </div>
+
+    <h2>Projects</h2>
+
+    <article class="card">
+      <h3>Lead Scraper & AI Enricher</h3>
+      <p>Turns a Google Maps search into a ready-to-use cold outreach list in one command.</p>
+      <ul>
+        <li>Finds businesses for any niche and city: name, phone, website, rating, address</li>
+        <li>Scans each website for email addresses</li>
+        <li>Writes a personalised opening line for every lead with AI, using real details from their website</li>
+        <li>Delivers everything to a formatted Google Sheet</li>
+      </ul>
+      <div class="tags">
+        <span class="tag">Python</span>
+        <span class="tag">Apify</span>
+        <span class="tag">Gemini API</span>
+        <span class="tag">BeautifulSoup</span>
+        <span class="tag">Google Sheets API</span>
+      </div>
+      <div class="links">
+        <a class="btn primary" href="https://www.youtube.com/watch?v=vgTvuZC6kmE">Watch demo</a>
+        <a class="btn" href="https://github.com/Shashwatx7/lead-scraper">View code</a>
+      </div>
+    </article>
+
+    <footer>© 2026 Shashwat Sharma</footer>
+  </main>
 </body>
 </html>
