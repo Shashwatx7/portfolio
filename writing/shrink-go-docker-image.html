@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I shrank a Go Docker image from 1.44 GB to 15.7 MB | Shashwat Sharma</title>
+  <meta name="description" content="Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.">
+  <meta name="author" content="Shashwat Sharma">
+  <meta name="theme-color" content="#d8dce1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://shashwatx.dev/writing/shrink-go-docker-image.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="I shrank a Go Docker image from 1.44 GB to 15.7 MB | Shashwat Sharma">
+  <meta property="og:description" content="Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.">
+  <meta property="og:url" content="https://shashwatx.dev/writing/shrink-go-docker-image.html">
+  <meta property="og:image" content="https://shashwatx.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    // Runs before paint: apply saved choices and mark that JavaScript works
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+      var p = localStorage.getItem("paint");
+      if (p) document.documentElement.dataset.paint = p;
+    } catch (e) {}
+  </script>
+  <script src="../script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a href="../index.html" class="logo" aria-label="Shashwat Sharma, home"><span class="plate">SS</span><span class="logo-name">Shashwat</span></a>
+      <ul class="nav-links">
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../writing.html" aria-current="page">Writing</a></li>
+        <li class="extra"><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+    </nav>
+  </header>
+
+  <main id="main">
+<div class="progress" aria-hidden="true"></div>
+    <article>
+      <header class="article-head on-brand"><div class="container">
+        <h1>I shrank a Go Docker image from 1.44 GB to 15.7 MB</h1>
+        <p>Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.</p>
+        <p class="meta">Shashwat Sharma, <time datetime="2026-12-28">28 December 2026</time>, 4 min read</p>
+      </div></header>
+      <div class="container prose">
+<p>A compiled Go program is one file. A simple Dockerfile can still wrap it in more than a gigabyte. I packaged the same small API five ways and measured each image to see where the space goes.</p>
+<p>The app is a URL shortener that uses only the Go standard library. All five builds use the same source code.</p>
+<div class="bars"><div><span>golang:1.27</span><i style="--v:1.0000"><b>1.44 GB</b></i></div><div><span>debian:12-slim</span><i style="--v:0.0896"><b>129 MB</b></i></div><div><span>distroless</span><i style="--v:0.0150"><b>21.6 MB</b></i></div><div><span>distroless, stripped</span><i style="--v:0.0109"><b>15.7 MB</b></i></div><div><span>scratch, stripped</span><i style="--v:0.0066"><b>9.53 MB</b></i></div></div>
+<p>These are the <code>DISK USAGE</code> figures from <code>docker image ls</code> in Docker 29.10.2, on linux/amd64 with Go 1.27. Older Docker versions count size differently, so compare the steps with each other and not with numbers from another machine.</p>
+<h2>Step 1: the simple version</h2>
+<figure><figcaption>1-naive.Dockerfile</figcaption><div class="code"><pre tabindex="0"><code>FROM golang:1.27
+WORKDIR /src
+COPY . .
+RUN go build -o /app .
+ENTRYPOINT ["/app"]</code></pre></div></figure>
+<p>This works, and it takes up 1.44 GB. The image contains the Go compiler, the standard library source, Git, a C toolchain and a full Debian system. The app needs none of them once it is compiled.</p>
+<h2>Step 2: leave the compiler behind</h2>
+<p>A multi-stage build compiles in one image and copies the result into another. Only the last stage is kept in the final image.</p>
+<figure><figcaption>2-multistage.Dockerfile</figcaption><div class="code"><pre tabindex="0"><code>FROM golang:1.27 AS build
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 go build -o /app .
+
+FROM debian:12-slim
+COPY --from=build /app /app
+ENTRYPOINT ["/app"]</code></pre></div></figure>
+<p>That one change brings it down to 129 MB. <code>CGO_ENABLED=0</code> tells Go not to link against C libraries, so the binary doesn't depend on what the final image has installed. That matters in the next step.</p>
+<h2>Step 3: leave the operating system behind</h2>
+<p>Most of the remaining 129 MB is Debian. Google's distroless static image has no shell or package manager. It keeps the few files a static binary often needs, such as CA certificates and time zone data.</p>
+<figure><figcaption>The final stage in 3-distroless.Dockerfile</figcaption><div class="code"><pre tabindex="0"><code>FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /app /app
+ENTRYPOINT ["/app"]</code></pre></div></figure>
+<p>Now it's 21.6 MB. The <code>:nonroot</code> tag also sets the user to 65532, so the app no longer runs as root.</p>
+<h2>Step 4: strip the binary</h2>
+<figure><figcaption>The build line in 4-stripped.Dockerfile</figcaption><div class="code"><pre tabindex="0"><code>RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app .</code></pre></div></figure>
+<p><code>-s</code> and <code>-w</code> remove the symbol table and debug information. <code>-trimpath</code> removes local file paths from the binary. The image drops to 15.7 MB. Go panics still print function names and line numbers, but a debugger such as Delve has much less to work with.</p>
+<h2>Step 5: use an empty image</h2>
+<p><code>FROM scratch</code> starts with nothing at all and gives 9.53 MB, the smallest result. I looked inside both images to see what the last 6 MB buys:</p>
+<div class="table"><table>
+<thead><tr><th>Check</th><th>Distroless</th><th>Scratch</th></tr></thead>
+<tbody><tr><td>CA certificates</td><td>Included</td><td>Missing</td></tr><tr><td>Default user</td><td>65532</td><td>Not set, so root</td></tr><tr><td>Shell</td><td>None</td><td>None</td></tr></tbody></table></div>
+<p>Without CA certificates, a Go program can't verify the other side of an HTTPS connection. This API makes no outgoing calls, so it would run on scratch today. The first time it calls another service over HTTPS, it would fail with a certificate error.</p>
+<h2>Which one to ship</h2>
+<p>I'd ship step 4. It is about 92 times smaller than step 1, runs as a normal user and can make HTTPS calls. Saving 6 MB more isn't worth adding certificates and a user by hand.</p>
+<p>The cost is debugging. There is no shell, so <code>docker exec -it app sh</code> won't work. On Kubernetes, <code>kubectl debug</code> can attach a temporary container that has the tools you need.</p>
+<h2>The final Dockerfile</h2>
+<figure><figcaption>Dockerfile</figcaption><div class="code"><pre tabindex="0"><code>FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod ./
+RUN go mod download
+COPY *.go ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app .
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /app /app
+EXPOSE 8080
+ENTRYPOINT ["/app"]</code></pre></div></figure>
+<p>It builds on the Alpine version of the Go image, which is a smaller download and doesn't change the final stage. Copying <code>go.mod</code> before the source lets Docker reuse the downloaded modules until your dependencies change.</p>
+<p>To try it on your own project, build it and run <code>docker image ls</code> after each step. The biggest saving comes from step 2, so start there.</p>
+        <p>Read next: <a href="graceful-shutdown-pid-1.html">Your Go container may never hear SIGTERM</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><p>© <span id="year">2026</span> Shashwat Sharma</p></div>
+  </footer>
+</body>
+</html>

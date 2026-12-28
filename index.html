@@ -3,156 +3,205 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shashwat Sharma — Python, FastAPI & Technical Writing</title>
-  <meta name="description" content="IIT Roorkee student learning to build Python backends and RAG apps, and writing clearly about it.">
+  <title>Shashwat Sharma | Go, Docker, Kubernetes and technical writing</title>
+  <meta name="description" content="Third-year student at IIT Roorkee building small Go services with Docker and Kubernetes, and writing tested guides about them.">
+  <meta name="author" content="Shashwat Sharma">
+  <meta name="theme-color" content="#d8dce1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://shashwatx.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shashwat Sharma | Go, Docker, Kubernetes and technical writing">
+  <meta property="og:description" content="Third-year student at IIT Roorkee building small Go services with Docker and Kubernetes, and writing tested guides about them.">
+  <meta property="og:url" content="https://shashwatx.dev/">
+  <meta property="og:image" content="https://shashwatx.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
   <link rel="stylesheet" href="style.css">
   <script>
-    // Apply saved theme before paint to avoid a flash
+    // Runs before paint: apply saved choices and mark that JavaScript works
+    document.documentElement.classList.add("js");
     try {
       var t = localStorage.getItem("theme");
-      if (t) document.documentElement.setAttribute("data-theme", t);
+      if (t) document.documentElement.dataset.theme = t;
+      var p = localStorage.getItem("paint");
+      if (p) document.documentElement.dataset.paint = p;
     } catch (e) {}
   </script>
+  <script src="script.js" defer></script>
 </head>
 <body>
-
+  <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <nav class="nav container" aria-label="Main">
-      <a href="#top" class="logo">SS<span>.</span></a>
+      <a href="#main" class="logo" aria-label="Shashwat Sharma, home"><span class="plate">SS</span><span class="logo-name">Shashwat</span></a>
       <ul class="nav-links">
         <li><a href="#projects">Projects</a></li>
-        <li><a href="#writing">Writing</a></li>
-        <li><a href="#services">Services</a></li>
-        <li><a href="#about">About</a></li>
+        <li><a href="writing.html">Writing</a></li>
+        <li class="extra"><a href="#about">About</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
-      <button id="theme-toggle" class="icon-btn" aria-label="Toggle dark / light theme">◐</button>
+      <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
     </nav>
   </header>
 
-  <main id="top">
-
-    <section class="hero container">
-      <p class="eyebrow">Python · FastAPI · RAG · Technical Writing</p>
-      <h1>I'm learning to build backends &amp; AI apps, and <span class="grad">explaining them clearly.</span></h1>
-      <p class="lead">
-        Hi, I'm <strong>Shashwat Sharma</strong>, a third-year student at IIT Roorkee. I'm learning to build Python APIs and
-        retrieval-augmented generation (RAG) apps, and I write beginner-friendly
-        technical articles about what I build.
-      </p>
-      <div class="cta">
-        <a class="btn primary" href="#projects">See my projects</a>
-        <a class="btn" href="#contact">Work with me</a>
+  <main id="main">
+<section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1><span class="w"><span style="--i:0">I</span></span> <span class="w"><span style="--i:1">build</span></span> <span class="w"><span style="--i:2">small</span></span> <span class="w"><span style="--i:3">Go</span></span> <span class="w"><span style="--i:4">services</span></span> <span class="w"><span style="--i:5">and</span></span> <span class="w"><span style="--i:6">write</span></span> <span class="w"><span style="--i:7">down</span></span> <span class="w"><span style="--i:8">how</span></span> <span class="w"><span style="--i:9">they</span></span> <span class="w"><span style="--i:10">work.</span></span></h1>
+          <p class="lead">Hi, I'm <strong>Shashwat Sharma</strong>, a third-year student at IIT Roorkee. I'm learning Go, Docker and Kubernetes, and I turn what I learn into guides other developers can follow.</p>
+          <div class="cta">
+            <a class="btn primary" href="writing.html">Read my writing</a>
+            <a class="btn" href="#projects">See projects</a>
+          </div>
+        </div>
+        <div class="scene">
+          <div class="panel"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+            <button id="replay" class="btn primary replay" type="button" hidden>Load ship</button>
+            <label class="dial">Speed <input id="speed" type="range" min="1" max="3" step="1" value="2"><span class="knob" aria-hidden="true"><i></i></span></label>
+            <fieldset><legend>Paint</legend>
+              <label class="paint" style="--c:#2340e0"><input type="radio" name="paint" value="cobalt" aria-label="Cobalt" checked><span></span></label>
+              <label class="paint" style="--c:#0b5d46"><input type="radio" name="paint" value="green" aria-label="Green"><span></span></label>
+              <label class="paint" style="--c:#8f1a30"><input type="radio" name="paint" value="red" aria-label="Red"><span></span></label>
+            </fieldset>
+          </div>
+          <svg id="scene" viewBox="0 0 680 560" role="img" aria-label="A crane loading a ship with containers labelled go build, docker, tests, kubectl, docs and ship it">
+            <path class="steel" d="M20 28h640v12H20zM40 40h12v520H40zM104 40h12v520h-12zM52 180l52 90v14l-52-90zM104 180l-52 90v14l52-90z"/>
+            <g id="trolley" style="transform:translateX(90px)">
+              <rect class="steel" x="40" y="22" width="52" height="24" rx="4"/>
+              <g transform="translate(0 40)"><rect id="cable" class="rope" x="64" width="4" height="1" style="transform:scaleY(30)"/></g>
+              <g id="hook" style="transform:translateY(70px)"><rect class="steel" x="16" width="100" height="12" rx="3"/></g>
+            </g>
+            <g id="ship"><g id="ship-bob">
+              <path class="cabin" d="M606 344h44v88h-44z"/><path class="glass" d="M613 354h30v12h-30zM613 376h30v12h-30z"/>
+              <g class="cargo" data-x="190" data-y="380" transform="translate(190 380)"><rect class="c-brand" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">go build</text></g>
+              <g class="cargo" data-x="326" data-y="380" transform="translate(326 380)"><rect class="c-alu" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">docker</text></g>
+              <g class="cargo" data-x="462" data-y="380" transform="translate(462 380)"><rect class="c-yellow" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">tests</text></g>
+              <g class="cargo" data-x="190" data-y="330" transform="translate(190 330)"><rect class="c-yellow" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">kubectl</text></g>
+              <g class="cargo" data-x="326" data-y="330" transform="translate(326 330)"><rect class="c-brand" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">docs</text></g>
+              <g class="cargo" data-x="462" data-y="330" transform="translate(462 330)"><rect class="c-alu" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">ship it</text></g>
+              <path class="hull" d="M150 428h522l-36 92H196z"/><path class="hull-line" d="M160 449h504l-3 8H164z"/>
+            </g></g>
+          </svg>
+        </div>
+      </div>
+      <div class="sea" aria-hidden="true">
+        <svg class="back" viewBox="0 0 3360 80" preserveAspectRatio="none" style="width:3360px"><path d="M0 30q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0V80H0z"/></svg>
+        <svg class="front" viewBox="0 0 3360 80" preserveAspectRatio="none" style="width:3360px"><path d="M0 50q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0V80H0z"/></svg>
       </div>
     </section>
 
-    <section id="projects" class="container section">
-      <div class="box">
+    <div class="ticker"><div><span>Go</span><span>Docker</span><span>Kubernetes</span><span>Python</span><span>C++</span><span>Git</span><span>REST APIs</span><span>Technical writing</span><span aria-hidden="true">Go</span><span aria-hidden="true">Docker</span><span aria-hidden="true">Kubernetes</span><span aria-hidden="true">Python</span><span aria-hidden="true">C++</span><span aria-hidden="true">Git</span><span aria-hidden="true">REST APIs</span><span aria-hidden="true">Technical writing</span><span aria-hidden="true">Go</span><span aria-hidden="true">Docker</span><span aria-hidden="true">Kubernetes</span><span aria-hidden="true">Python</span><span aria-hidden="true">C++</span><span aria-hidden="true">Git</span><span aria-hidden="true">REST APIs</span><span aria-hidden="true">Technical writing</span><span aria-hidden="true">Go</span><span aria-hidden="true">Docker</span><span aria-hidden="true">Kubernetes</span><span aria-hidden="true">Python</span><span aria-hidden="true">C++</span><span aria-hidden="true">Git</span><span aria-hidden="true">REST APIs</span><span aria-hidden="true">Technical writing</span></div></div>
+
+    <section id="projects" class="section"><div class="rule" aria-hidden="true"></div><div class="container">
+      <div class="section-head reveal">
         <h2>Projects</h2>
-        <p class="section-sub">What I've built and what I'm building next.</p>
-
-        <div class="filters" role="group" aria-label="Filter projects">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="built" aria-pressed="false">Built</button>
-          <button type="button" data-filter="planned" aria-pressed="false">Planned</button>
-        </div>
-
-        <div class="grid">
-          <article class="card featured" data-status="built">
-            <div class="window" aria-hidden="true">
-              <div class="window-bar"><i></i><i></i><i></i><span>lead-scraper</span></div>
-              <pre>search  → Google Maps
-read    → business websites
-write   → AI summary lines
-export  → Google Sheets ✓</pre>
-            </div>
-            <div>
-              <span class="tag">Built</span>
-              <h3>Lead Scraper &amp; AI Enricher</h3>
-              <p>A Python tool that collects business data, reads their websites and writes the results to Google Sheets using the Gemini API.</p>
-              <p class="stack">Python · Apify · Gemini API · BeautifulSoup</p>
-              <div class="card-links">
-                <a href="https://github.com/Shashwatx7/lead-scraper">Code</a>
-                <a href="https://www.youtube.com/watch?v=vgTvuZC6kmE">Demo</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="card" data-status="planned">
-            <span class="tag muted">Planned</span>
-            <h3>RAG Document Q&amp;A</h3>
-            <p>Ask questions over documents and get answers with their sources.</p>
-            <p class="stack">FastAPI · Embeddings · Vector DB</p>
-          </article>
-        </div>
+        <p>Small tools I use to learn how backends are built, packaged and run.</p>
       </div>
-    </section>
+      <div class="projects">
+        <article class="project wide reveal"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+          <div class="terminal" aria-hidden="true"><span class="cmd" style="--i:0">$ podlint testdata/bad.yaml</span><span class="bad" style="--i:1">Deployment/web  image-tag</span><span class="bad" style="--i:2">Deployment/web  memory-limit</span><span class="bad" style="--i:3">Deployment/web  run-as-non-root</span><span class="bad" style="--i:4">Deployment/web  readiness-probe</span><span class="warn" style="--i:5">4 problem(s) found</span></div>
+          <div class="project-body">
+            <h3>podlint</h3>
+            <p>A command-line tool that reads Kubernetes manifests and flags unpinned images, missing memory limits, root containers and missing readiness probes.</p>
+            <p class="stack">Go, YAML, table-driven tests</p>
+            <div class="links"><a href="writing/kubernetes-linter-in-go.html">Read how it works</a></div>
+          </div>
+        </article>
+        <article class="project reveal" style="--d:1"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+          <div class="flow" aria-hidden="true"><svg viewBox="0 0 400 220">
+            <path id="route" class="path" d="M70 110C130 110 130 60 200 60S270 110 330 110"/>
+            <rect class="node" x="14" y="84" width="92" height="52" rx="8"/><text x="60" y="115">client</text>
+            <rect class="node" x="150" y="34" width="100" height="52" rx="8"/><text x="200" y="65">service</text>
+            <rect class="node" x="288" y="84" width="98" height="52" rx="8"/><text x="337" y="115">pod</text>
+            <circle class="dot" r="7"><animateMotion dur="2.6s" repeatCount="indefinite" path="M70 110C130 110 130 60 200 60S270 110 330 110"/></circle>
+            <text class="status" x="200" y="190">GET /readyz 200</text>
+          </svg></div>
+          <div class="project-body">
+            <h3>shortlink-api</h3>
+            <p>A URL shortener with health checks and graceful shutdown, packed into a 15.7 MB image and tested on Kubernetes.</p>
+            <p class="stack">Go standard library, Docker, Kubernetes</p>
+            <div class="links"><a href="writing/shrink-go-docker-image.html">Read how I packaged it</a></div>
+          </div>
+        </article>
+        <article class="project full reveal"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
+          <div>
+            <h3>Lead Scraper &amp; AI Enricher</h3>
+            <p>Collects business data, reads each company's website and writes the results to Google Sheets using the Gemini API.</p>
+            <p class="stack">Python, Apify, Gemini API, BeautifulSoup</p>
+            <div class="links"><a href="https://github.com/Shashwatx7/lead-scraper">View code</a><a href="https://www.youtube.com/watch?v=vgTvuZC6kmE">Watch demo</a></div>
+          </div>
+          <div class="terminal" aria-hidden="true"><span class="cmd" style="--i:0">lead-scraper</span><span class="" style="--i:1">search   Google Maps</span><span class="" style="--i:2">read     business websites</span><span class="" style="--i:3">write    AI summary lines</span><span class="warn" style="--i:4">export   Google Sheets</span></div>
+        </article>
+      </div>
+    </div></section>
 
-    <section id="writing" class="container section">
-      <div class="box">
-        <h2>Writing</h2>
-        <p class="section-sub">Tutorials and explainers for developers.</p>
+    <section id="writing" class="section on-brand"><div class="rule" aria-hidden="true"></div>
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>Technical writing</h2>
+          <p>Guides built on code that was run and results that were measured.</p>
+        </div>
         <ul class="posts">
-          <li><div class="post"><span class="post-title">How I built a RAG app with FastAPI</span><span class="post-meta">Coming soon · Tutorial</span></div></li>
-          <li><div class="post"><span class="post-title">RAG explained for beginners</span><span class="post-meta">Coming soon · Explainer</span></div></li>
-          <li><div class="post"><span class="post-title">A mistake I made with FastAPI, and how I fixed it</span><span class="post-meta">Coming soon · Lessons learned</span></div></li>
+          <li class="reveal"><a href="writing/shrink-go-docker-image.html">
+            <h3>I shrank a Go Docker image from 1.44 GB to 15.7 MB</h3>
+            <p>Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.</p>
+            <span class="time">4 min read</span>
+          </a></li>
+          <li class="reveal"><a href="writing/graceful-shutdown-pid-1.html">
+            <h3>Your Go container may never hear SIGTERM</h3>
+            <p>Four ways to start the same server, what docker stop does to each one, and the single word that fixes the worst case.</p>
+            <span class="time">4 min read</span>
+          </a></li>
+          <li class="reveal"><a href="writing/kubernetes-linter-in-go.html">
+            <h3>Write a small Kubernetes linter in Go</h3>
+            <p>Build a command that catches unpinned images, missing limits and root containers before you run kubectl apply.</p>
+            <span class="time">5 min read</span>
+          </a></li>
         </ul>
+        <a class="btn primary" href="writing.html">Open my writing portfolio</a>
       </div>
     </section>
 
-    <section id="services" class="container section">
-      <div class="box">
-        <h2>Technical writing services</h2>
-        <p class="section-sub">For developer tools, APIs and AI products.</p>
-        <div class="grid">
-          <div class="card">
-            <h3>Tutorials &amp; how-tos</h3>
-            <p>Step-by-step guides with working code that readers can follow.</p>
-          </div>
-          <div class="card">
-            <h3>Docs &amp; explainers</h3>
-            <p>Clear documentation and concept explainers for APIs and AI features.</p>
-          </div>
-          <div class="card">
-            <h3>Blog posts</h3>
-            <p>Developer-focused articles that are accurate and easy to read.</p>
-          </div>
-        </div>
-        <p class="note">Rates and availability: <a href="#contact">get in touch</a>.</p>
+    <section id="services" class="section"><div class="rule" aria-hidden="true"></div><div class="container">
+      <div class="section-head reveal">
+        <h2>What I can write for you</h2>
+        <p>For developer tools, cloud platforms and APIs. <a href="#contact">Ask about rates and availability</a>.</p>
+      </div>
+      <div class="services">
+        <div class="service reveal" style="--d:0"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><svg viewBox="0 0 84 84" aria-hidden="true"><g class="gear "><circle class="part" cx="30" cy="48" r="21"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(0 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(40 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(80 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(120 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(160 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(200 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(240 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(280 30 48)"/><rect class="part" x="26" y="21" width="8" height="10" rx="1" transform="rotate(320 30 48)"/><circle class="hole" cx="30" cy="48" r="8"/></g><g class="gear rev"><circle class="part2" cx="67" cy="20" r="12"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(0 67 20)"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(60 67 20)"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(120 67 20)"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(180 67 20)"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(240 67 20)"/><rect class="part2" x="63" y="2" width="8" height="10" rx="1" transform="rotate(300 67 20)"/><circle class="hole" cx="67" cy="20" r="5"/></g></svg><h3>Tutorials</h3><p>Step-by-step guides with complete code, tested from start to finish.</p></div>
+        <div class="service reveal" style="--d:1"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><svg viewBox="0 0 84 84" aria-hidden="true"><g class="piston"><path class="part2" d="M12 18h16v18H12z"/><path class="part" d="M17 36h6v36h-6z"/></g><g class="piston p2"><path class="part2" d="M34 28h16v18H34z"/><path class="part" d="M39 46h6v32h-6z"/></g><g class="piston p3"><path class="part2" d="M56 12h16v18H56z"/><path class="part" d="M61 30h6v42h-6z"/></g><path class="part" d="M6 64h72v18H6z"/></svg><h3>Documentation</h3><p>Quick starts, READMEs and API guides that get a new user to a first result.</p></div>
+        <div class="service reveal" style="--d:2"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i><svg viewBox="0 0 84 84" aria-hidden="true"><path class="part" d="M2 62a40 40 0 0 1 80 0H70a28 28 0 0 0-56 0z"/><g class="hand"><path class="part2" d="M38 58l4-36 4 36z"/></g><circle class="part2" cx="42" cy="58" r="8"/></svg><h3>Explainers</h3><p>One confusing idea at a time, shown with a small experiment and real output.</p></div>
+      </div>
+    </div></section>
+
+    <section id="about" class="section"><div class="rule" aria-hidden="true"></div><div class="container about">
+      <h2 class="reveal">Learning by building, then explaining</h2>
+      <div class="about-copy reveal" style="--d:1">
+        <p>I'm a third-year student at IIT Roorkee, focused on backend development with Go and on how services run in containers.</p>
+        <p>I build something small, find out where it fails, and write the guide I wanted at the start. Next, I'm working towards contributing to open source cloud projects.</p>
+        <dl class="skills">
+          <div><dt>Learning now</dt><dd>Go, Docker, Kubernetes</dd></div>
+          <div><dt>Also use</dt><dd>Python, C++, Git, REST APIs</dd></div>
+          <div><dt>Up next</dt><dd>Postgres and frontend basics</dd></div>
+        </dl>
+      </div>
+    </div></section>
+
+    <section id="contact" class="section on-key contact"><div class="rule" aria-hidden="true"></div>
+      <div class="container reveal">
+        <h2>Have something that needs explaining?</h2>
+        <a class="btn mail" href="mailto:hi@shashwatx.dev">hi@shashwatx.dev</a>
+        <div class="links"><a href="https://github.com/Shashwatx7">GitHub</a><a href="https://www.linkedin.com/in/shashwatx31/">LinkedIn</a><a href="https://x.com/Redcyrus19">X</a></div>
       </div>
     </section>
-
-    <section id="about" class="container section">
-      <div class="box">
-        <h2>About</h2>
-        <p>
-          I'm a third-year student at IIT Roorkee, focused on Python backend
-          work with FastAPI and RAG systems. I learn by building, then I write down
-          what I learned so others can skip the confusing parts.
-        </p>
-        <p class="skills">
-          <span>Python</span><span>FastAPI</span><span>REST APIs</span>
-          <span>RAG</span><span>Git</span><span>Technical writing</span>
-        </p>
-      </div>
-    </section>
-
-    <section id="contact" class="container section contact">
-      <div class="box">
-        <h2>Contact</h2>
-        <p class="section-sub">Have a project, or want me to write something? Send me a message.</p>
-        <a class="btn primary" href="mailto:hi@shashwatx.dev">hi@shashwatx.dev</a>
-        <p class="socials"><a href="https://github.com/Shashwatx7">GitHub</a> · <a href="https://www.linkedin.com/in/shashwatx31/">LinkedIn</a> · <a href="https://x.com/Redcyrus19">X</a></p>
-      </div>
-    </section>
-
   </main>
 
-  <footer class="site-footer container">
-    <p>© <span id="year"></span> Shashwat Sharma. Built by hand with HTML &amp; CSS.</p>
+  <footer class="site-footer">
+    <div class="container"><p>© <span id="year">2026</span> Shashwat Sharma</p></div>
   </footer>
-
-  <script src="script.js"></script>
 </body>
 </html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Technical writing | Shashwat Sharma</title>
+  <meta name="description" content="Tested guides on Go, Docker and Kubernetes by Shashwat Sharma.">
+  <meta name="author" content="Shashwat Sharma">
+  <meta name="theme-color" content="#d8dce1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://shashwatx.dev/writing.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Technical writing | Shashwat Sharma">
+  <meta property="og:description" content="Tested guides on Go, Docker and Kubernetes by Shashwat Sharma.">
+  <meta property="og:url" content="https://shashwatx.dev/writing.html">
+  <meta property="og:image" content="https://shashwatx.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Runs before paint: apply saved choices and mark that JavaScript works
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+      var p = localStorage.getItem("paint");
+      if (p) document.documentElement.dataset.paint = p;
+    } catch (e) {}
+  </script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a href="index.html" class="logo" aria-label="Shashwat Sharma, home"><span class="plate">SS</span><span class="logo-name">Shashwat</span></a>
+      <ul class="nav-links">
+        <li><a href="index.html#projects">Projects</a></li>
+        <li><a href="writing.html" aria-current="page">Writing</a></li>
+        <li class="extra"><a href="index.html#about">About</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+      <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+    </nav>
+  </header>
+
+  <main id="main">
+<section class="section on-brand" style="padding-block:0"><div class="rule" aria-hidden="true"></div>
+      <div class="container">
+        <div class="page-head">
+          <h1>Technical writing</h1>
+          <p>Guides to Go, Docker and Kubernetes for developers who are learning them too. Each one starts with a small problem and ends with a result you can reproduce.</p>
+        </div>
+        <ul class="posts">
+          <li class="reveal"><a href="writing/shrink-go-docker-image.html">
+            <h3>I shrank a Go Docker image from 1.44 GB to 15.7 MB</h3>
+            <p>Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.</p>
+            <span class="time">4 min read</span>
+          </a></li>
+          <li class="reveal"><a href="writing/graceful-shutdown-pid-1.html">
+            <h3>Your Go container may never hear SIGTERM</h3>
+            <p>Four ways to start the same server, what docker stop does to each one, and the single word that fixes the worst case.</p>
+            <span class="time">4 min read</span>
+          </a></li>
+          <li class="reveal"><a href="writing/kubernetes-linter-in-go.html">
+            <h3>Write a small Kubernetes linter in Go</h3>
+            <p>Build a command that catches unpinned images, missing limits and root containers before you run kubectl apply.</p>
+            <span class="time">5 min read</span>
+          </a></li>
+        </ul>
+        <div style="height:96px"></div>
+      </div>
+    </section>
+
+    <section class="section"><div class="rule" aria-hidden="true"></div><div class="container method">
+      <h2 class="reveal">What you can expect from each guide</h2>
+      <ul class="reveal" style="--d:1">
+        <li><strong>Code that runs</strong>Programs are compiled and tested before they go on the page.</li>
+        <li><strong>Real output</strong>Sizes, timings and errors come from a terminal, with the tool versions listed.</li>
+        <li><strong>Clear limits</strong>Each guide says what the example leaves out and when not to use it.</li>
+      </ul>
+    </div></section>
+
+    <section class="section on-key contact"><div class="rule" aria-hidden="true"></div>
+      <div class="container reveal">
+        <h2>Need a guide for your product?</h2>
+        <a class="btn mail" href="mailto:hi@shashwatx.dev">hi@shashwatx.dev</a>
+        <p>Tutorials, documentation and explainers for developer tools.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><p>© <span id="year">2026</span> Shashwat Sharma</p></div>
+  </footer>
+</body>
+</html>

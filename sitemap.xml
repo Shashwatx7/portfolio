@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://shashwatx.dev/</loc></url>
+  <url><loc>https://shashwatx.dev/writing.html</loc></url>
+  <url><loc>https://shashwatx.dev/writing/graceful-shutdown-pid-1.html</loc></url>
+  <url><loc>https://shashwatx.dev/writing/kubernetes-linter-in-go.html</loc></url>
+  <url><loc>https://shashwatx.dev/writing/shrink-go-docker-image.html</loc></url>
+</urlset>

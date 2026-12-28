@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Go container may never hear SIGTERM | Shashwat Sharma</title>
+  <meta name="description" content="Four ways to start the same server, what docker stop does to each one, and the single word that fixes the worst case.">
+  <meta name="author" content="Shashwat Sharma">
+  <meta name="theme-color" content="#d8dce1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://shashwatx.dev/writing/graceful-shutdown-pid-1.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Your Go container may never hear SIGTERM | Shashwat Sharma">
+  <meta property="og:description" content="Four ways to start the same server, what docker stop does to each one, and the single word that fixes the worst case.">
+  <meta property="og:url" content="https://shashwatx.dev/writing/graceful-shutdown-pid-1.html">
+  <meta property="og:image" content="https://shashwatx.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    // Runs before paint: apply saved choices and mark that JavaScript works
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+      var p = localStorage.getItem("paint");
+      if (p) document.documentElement.dataset.paint = p;
+    } catch (e) {}
+  </script>
+  <script src="../script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a href="../index.html" class="logo" aria-label="Shashwat Sharma, home"><span class="plate">SS</span><span class="logo-name">Shashwat</span></a>
+      <ul class="nav-links">
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../writing.html" aria-current="page">Writing</a></li>
+        <li class="extra"><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+    </nav>
+  </header>
+
+  <main id="main">
+<div class="progress" aria-hidden="true"></div>
+    <article>
+      <header class="article-head on-brand"><div class="container">
+        <h1>Your Go container may never hear SIGTERM</h1>
+        <p>Four ways to start the same server, what docker stop does to each one, and the single word that fixes the worst case.</p>
+        <p class="meta">Shashwat Sharma, <time datetime="2026-12-28">28 December 2026</time>, 4 min read</p>
+      </div></header>
+      <div class="container prose">
+<p>When you run <code>docker stop</code>, or Kubernetes replaces a Pod, your app is sent a signal called SIGTERM. It means "finish what you're doing and exit". Whether your Go code ever receives it depends on how the container starts.</p>
+<p>I ran one server four ways, and stopped each container while a request was still in progress.</p>
+<h2>The test server</h2>
+<p>The <code>/slow</code> route takes three seconds. When <code>GRACEFUL</code> is set, the server listens for SIGTERM and lets open requests finish.</p>
+<figure><figcaption>main.go, from inside main()</figcaption><div class="code"><pre tabindex="0"><code>	http.HandleFunc("GET /slow", func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(3 * time.Second)
+		fmt.Fprintln(w, "finished")
+	})
+	log.Println("listening, pid", os.Getpid())
+
+	if os.Getenv("GRACEFUL") == "" {
+		log.Fatal(http.ListenAndServe(":8080", nil))
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	srv := &amp;http.Server{Addr: ":8080"}
+	go func() {
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}()
+
+	&lt;-ctx.Done()
+	log.Println("signal received, draining")
+
+	timeout, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(timeout); err != nil {
+		log.Fatal(err)
+	}
+	log.Println("clean exit")
+}</code></pre></div></figure>
+<p>For each run, I requested <code>/slow</code>, waited one second, then ran <code>docker stop</code>.</p>
+<h2>The results</h2>
+<div class="table"><table>
+<thead><tr><th>Setup</th><th>Stop took</th><th>Exit code</th><th>Client got</th></tr></thead>
+<tbody>
+<tr><td>No signal handling</td><td>0.5 s</td><td>143</td><td>Empty reply</td></tr>
+<tr><td>Graceful shutdown</td><td>2.6 s</td><td>0</td><td>200 OK</td></tr>
+<tr><td>Graceful, started by a script</td><td>3.5 s</td><td>137</td><td>200 OK, by luck</td></tr>
+<tr><td>Graceful, script uses <code>exec</code></td><td>2.7 s</td><td>0</td><td>200 OK</td></tr>
+</tbody></table></div>
+<h2>Without a handler, the request is lost</h2>
+<p>A Go program exits on SIGTERM unless you tell it otherwise. The first container stopped quickly, but the client's connection was cut and <code>curl</code> reported an empty reply. During a rollout, real users would see that as a random error.</p>
+<p><code>signal.NotifyContext</code> and <code>srv.Shutdown</code> fix it. The server stops accepting connections, waits for the open request and exits with code 0.</p>
+<h2>With a start script, the signal never arrives</h2>
+<p>The third setup runs the same graceful code, but through this script:</p>
+<figure><figcaption>start.sh</figcaption><div class="code"><pre tabindex="0"><code>#!/bin/sh
+echo "starting app"
+/app
+echo "app stopped"</code></pre></div></figure>
+<p>Here is the whole log:</p>
+<figure><div class="code"><pre tabindex="0"><code>starting app
+2026/12/28 15:41:22 listening, pid 7</code></pre></div></figure>
+<p>There is no "signal received" line, and the app is process 7. Docker sends SIGTERM only to process 1, which here is the shell. The shell doesn't pass it on. Linux also protects process 1 from signals it has no handler for, so the shell doesn't exit either.</p>
+<p>Docker waits, gives up and sends SIGKILL, which no program can catch. That is exit code 137, or 128 plus signal 9. The client got its answer only because the request happened to finish before the kill.</p>
+<h2>One word fixes it</h2>
+<figure><figcaption>start.sh, fixed</figcaption><div class="code"><pre tabindex="0"><code>#!/bin/sh
+echo "starting app"
+exec /app</code></pre></div></figure>
+<p><code>exec</code> replaces the shell with your app, so the app becomes process 1 and gets the signal:</p>
+<figure><div class="code"><pre tabindex="0"><code>starting app
+2026/12/28 15:41:22 listening, pid 1
+2026/12/28 15:41:25 signal received, draining
+2026/12/28 15:41:27 clean exit</code></pre></div></figure>
+<p>If you don't need a script, skip it. <code>ENTRYPOINT ["/app"]</code> with square brackets starts your program directly.</p>
+<h2>Don't rely on the default timeout</h2>
+<p><a href="https://docs.docker.com/reference/cli/docker/container/stop/">Docker's documentation</a> says the default wait is 10 seconds for Linux containers. On my Docker Desktop install it was 3 seconds in every run. With <code>-t 10</code> it waited the full 10. The default can change between setups, so set it yourself:</p>
+<figure><div class="code"><pre tabindex="0"><code>docker stop --timeout 10 my-api</code></pre></div></figure>
+<p>Kubernetes has its own setting, <code>terminationGracePeriodSeconds</code>, which is 30 seconds by default. Keep the timeout in your code shorter than the one outside it. This server gives itself 8 seconds, so on a 3-second limit it could still be killed.</p>
+<h2>Check your own container</h2>
+<ol>
+<li>Run <code>docker top my-api</code>. If a shell is listed as your app's parent, the app isn't process 1.</li>
+<li>Stop it, then run <code>docker inspect -f '{{.State.ExitCode}}' my-api</code>.</li>
+<li>0 means a clean exit. 137 means it was killed.</li>
+</ol>
+<p>On Kubernetes, a Pod can still receive a few new requests just after SIGTERM, while the cluster updates its routing. A short pause before calling <code>Shutdown</code> covers that gap. This example leaves it out.</p>
+<p>Measured with Docker 29.10.2, Go 1.27 and Alpine 3.22.</p>
+        <p>Read next: <a href="kubernetes-linter-in-go.html">Write a small Kubernetes linter in Go</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><p>© <span id="year">2026</span> Shashwat Sharma</p></div>
+  </footer>
+</body>
+</html>

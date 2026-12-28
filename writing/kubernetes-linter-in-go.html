@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write a small Kubernetes linter in Go | Shashwat Sharma</title>
+  <meta name="description" content="Build a command that catches unpinned images, missing limits and root containers before you run kubectl apply.">
+  <meta name="author" content="Shashwat Sharma">
+  <meta name="theme-color" content="#d8dce1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://shashwatx.dev/writing/kubernetes-linter-in-go.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Write a small Kubernetes linter in Go | Shashwat Sharma">
+  <meta property="og:description" content="Build a command that catches unpinned images, missing limits and root containers before you run kubectl apply.">
+  <meta property="og:url" content="https://shashwatx.dev/writing/kubernetes-linter-in-go.html">
+  <meta property="og:image" content="https://shashwatx.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <script>
+    // Runs before paint: apply saved choices and mark that JavaScript works
+    document.documentElement.classList.add("js");
+    try {
+      var t = localStorage.getItem("theme");
+      if (t) document.documentElement.dataset.theme = t;
+      var p = localStorage.getItem("paint");
+      if (p) document.documentElement.dataset.paint = p;
+    } catch (e) {}
+  </script>
+  <script src="../script.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="nav container" aria-label="Main">
+      <a href="../index.html" class="logo" aria-label="Shashwat Sharma, home"><span class="plate">SS</span><span class="logo-name">Shashwat</span></a>
+      <ul class="nav-links">
+        <li><a href="../index.html#projects">Projects</a></li>
+        <li><a href="../writing.html" aria-current="page">Writing</a></li>
+        <li class="extra"><a href="../index.html#about">About</a></li>
+        <li><a href="../index.html#contact">Contact</a></li>
+      </ul>
+      <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+    </nav>
+  </header>
+
+  <main id="main">
+<div class="progress" aria-hidden="true"></div>
+    <article>
+      <header class="article-head on-brand"><div class="container">
+        <h1>Write a small Kubernetes linter in Go</h1>
+        <p>Build a command that catches unpinned images, missing limits and root containers before you run kubectl apply.</p>
+        <p class="meta">Shashwat Sharma, <time datetime="2026-12-28">28 December 2026</time>, 5 min read</p>
+      </div></header>
+      <div class="container prose">
+<p>Kubernetes will accept a Deployment that runs an unpinned image as root with no memory limit. Nothing looks wrong until a node runs out of memory or a restart pulls a different version.</p>
+<p>In this guide you'll build <code>podlint</code>, a small Go command that catches those settings in a file before you apply it. You need basic Go and a rough idea of what a Deployment is. You don't need a cluster.</p>
+<h2>What it should catch</h2>
+<figure><figcaption>testdata/bad.yaml</figcaption><div class="code"><pre tabindex="0"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx</code></pre></div></figure>
+<p>This file is valid, and it has four problems:</p>
+<figure><div class="code"><pre tabindex="0"><code>$ podlint testdata/bad.yaml
+testdata/bad.yaml  Deployment/web  [web]  image-tag: image "nginx" is not pinned to a version
+testdata/bad.yaml  Deployment/web  [web]  memory-limit: no memory limit is set
+testdata/bad.yaml  Deployment/web  [web]  run-as-non-root: runAsNonRoot is not true, so the container may run as root
+testdata/bad.yaml  Deployment/web  [web]  readiness-probe: no readiness probe is set
+
+4 problem(s) found</code></pre></div></figure>
+<h2>Describe only the fields you need</h2>
+<p>The full Kubernetes types come from a large set of packages. A linter with five rules needs only a few fields, so plain structs are enough. The YAML package ignores everything you leave out.</p>
+<figure><figcaption>lint.go</figcaption><div class="code"><pre tabindex="0"><code>type securityContext struct {
+	RunAsNonRoot *bool `yaml:"runAsNonRoot"`
+	Privileged   *bool `yaml:"privileged"`
+}
+
+type container struct {
+	Name      string `yaml:"name"`
+	Image     string `yaml:"image"`
+	Resources struct {
+		Limits map[string]string `yaml:"limits"`
+	} `yaml:"resources"`
+	ReadinessProbe  map[string]any   `yaml:"readinessProbe"`
+	SecurityContext *securityContext `yaml:"securityContext"`
+}
+
+type podSpec struct {
+	SecurityContext *securityContext `yaml:"securityContext"`
+	InitContainers  []container      `yaml:"initContainers"`
+	Containers      []container      `yaml:"containers"`
+}</code></pre></div></figure>
+<p><code>RunAsNonRoot</code> is a pointer for a reason. A plain <code>bool</code> is <code>false</code> both when someone wrote <code>false</code> and when they wrote nothing. The pointer keeps those cases apart, and the root check depends on it.</p>
+<h2>Read every document in the file</h2>
+<p>One file often holds several objects separated by <code>---</code>. A single <code>yaml.Unmarshal</code> call reads only the first, so a linter built on it would miss the rest without any error. A decoder in a loop reads them all:</p>
+<figure><figcaption>lint.go</figcaption><div class="code"><pre tabindex="0"><code>// Lint reads every YAML document in r and returns what it finds.
+func Lint(r io.Reader) ([]Finding, error) {
+	var findings []Finding
+	dec := yaml.NewDecoder(r)
+	for {
+		var doc yaml.Node
+		err := dec.Decode(&amp;doc)
+		if errors.Is(err, io.EOF) {
+			return findings, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		var h header
+		if err := doc.Decode(&amp;h); err != nil {
+			return nil, err
+		}
+		spec, err := findPodSpec(h.Kind, &amp;doc)
+		if err != nil {
+			return nil, fmt.Errorf("%s/%s: %w", h.Kind, h.Metadata.Name, err)
+		}
+		if spec == nil {
+			continue // a Service, ConfigMap or anything else without Pods
+		}
+		findings = append(findings, checkPod(h.Kind+"/"+h.Metadata.Name, h.Kind, spec)...)
+	}
+}</code></pre></div></figure>
+<p>Each document is decoded into a <code>yaml.Node</code> first. That lets the code read the <code>kind</code>, then decode the same node again into the right shape.</p>
+<h2>Find the Pod inside each kind</h2>
+<p>Containers sit at a different depth in each object. A Pod has them under <code>spec</code>, a Deployment under <code>spec.template.spec</code>, and a CronJob two levels deeper. This function hides the difference from the rules:</p>
+<figure><figcaption>lint.go</figcaption><div class="code"><pre tabindex="0"><code>// findPodSpec returns the Pod spec, which sits at a different depth per kind.
+func findPodSpec(kind string, doc *yaml.Node) (*podSpec, error) {
+	switch kind {
+	case "Pod":
+		var o podTemplate
+		err := doc.Decode(&amp;o)
+		return &amp;o.Spec, err
+	case "Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job":
+		var o struct {
+			Spec struct {
+				Template podTemplate `yaml:"template"`
+			} `yaml:"spec"`
+		}
+		err := doc.Decode(&amp;o)
+		return &amp;o.Spec.Template.Spec, err
+	case "CronJob":
+		var o struct {
+			Spec struct {
+				JobTemplate struct {
+					Spec struct {
+						Template podTemplate `yaml:"template"`
+					} `yaml:"spec"`
+				} `yaml:"jobTemplate"`
+			} `yaml:"spec"`
+		}
+		err := doc.Decode(&amp;o)
+		return &amp;o.Spec.JobTemplate.Spec.Template.Spec, err
+	}
+	return nil, nil
+}</code></pre></div></figure>
+<h2>Two rules that are easy to get wrong</h2>
+<p><strong>Image tags.</strong> Looking for a colon isn't enough. In <code>localhost:5000/app</code> the colon belongs to the port, and the image has no tag. Checking only what follows the last slash handles that:</p>
+<figure><figcaption>lint.go</figcaption><div class="code"><pre tabindex="0"><code>// pinned reports whether an image has a digest or a tag other than latest.
+func pinned(image string) bool {
+	if strings.Contains(image, "@sha256:") {
+		return true
+	}
+	// Only look after the last slash: localhost:5000/app has a port, not a tag.
+	name := image[strings.LastIndex(image, "/")+1:]
+	_, tag, found := strings.Cut(name, ":")
+	return found &amp;&amp; tag != "" &amp;&amp; tag != "latest"
+}</code></pre></div></figure>
+<p><strong>Running as root.</strong> <code>runAsNonRoot</code> can be set on the Pod and on each container. When both are set, the container wins. A Pod that looks safe can hold a container that switches the setting off:</p>
+<figure><figcaption>lint.go</figcaption><div class="code"><pre tabindex="0"><code>// nonRoot applies the Kubernetes rule that the container setting wins.
+func nonRoot(pod, c *securityContext) bool {
+	if c != nil &amp;&amp; c.RunAsNonRoot != nil {
+		return *c.RunAsNonRoot
+	}
+	return pod != nil &amp;&amp; isTrue(pod.RunAsNonRoot)
+}</code></pre></div></figure>
+<h2>Test the awkward cases</h2>
+<p>A map of inputs and expected results keeps each case to one line:</p>
+<figure><figcaption>lint_test.go</figcaption><div class="code"><pre tabindex="0"><code>func TestPinned(t *testing.T) {
+	tests := map[string]bool{
+		"nginx":                          false,
+		"nginx:latest":                   false,
+		"nginx:1.29":                     true,
+		"localhost:5000/app":             false,
+		"localhost:5000/app:v1":          true,
+		"ghcr.io/me/app@sha256:0123abcd": true,
+	}
+	for image, want := range tests {
+		if got := pinned(image); got != want {
+			t.Errorf("pinned(%q) = %v, want %v", image, got, want)
+		}
+	}
+}</code></pre></div></figure>
+<p>If you find a manifest that fools the linter, add it here before you fix the code.</p>
+<h2>Make it useful in CI</h2>
+<p>The command exits with 0 when a file is clean, 1 when it finds problems and 2 when it can't read a file. A CI job fails on any code other than 0, so running <code>podlint k8s/*.yaml</code> as a step is enough to block a bad manifest.</p>
+<h2>What it doesn't do</h2>
+<ul>
+<li>It can't read Helm templates. Run <code>helm template</code> first and lint the output.</li>
+<li>It checks <code>runAsNonRoot</code>, but not a numeric <code>runAsUser</code>. A container with only <code>runAsUser: 1000</code> is still flagged.</li>
+<li>Anyone can skip it by applying a file directly.</li>
+</ul>
+<p>The last point is why clusters also use admission controllers such as Kyverno, which check objects as they reach the cluster. A linter gives you the answer earlier, and the admission controller makes sure the rule is followed.</p>
+<p>A good next step is a sixth rule. Try flagging containers that don't set <code>allowPrivilegeEscalation: false</code>, and write the test first.</p>
+<p>Built with Go 1.27 and go.yaml.in/yaml/v3.</p>
+        <p>Read next: <a href="shrink-go-docker-image.html">I shrank a Go Docker image from 1.44 GB to 15.7 MB</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><p>© <span id="year">2026</span> Shashwat Sharma</p></div>
+  </footer>
+</body>
+</html>

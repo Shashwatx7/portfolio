@@ -1,19 +1,19 @@
 # shashwatx.dev
 
-My personal portfolio site, live at [shashwatx.dev](https://shashwatx.dev).
+My portfolio, live at [shashwatx.dev](https://shashwatx.dev). I'm a student at IIT Roorkee learning Go, Docker and Kubernetes, and writing guides about them.
 
-I'm a student at IIT Roorkee learning to build Python backends and RAG apps, and I write about what I learn.
+## Pages
 
-## Projects
+- `index.html`: projects, writing, services, about and contact
+- `writing.html`: my technical writing portfolio
+- `writing/`: the articles
 
-- **[Lead Scraper & AI Enricher](https://github.com/Shashwatx7/lead-scraper)**: a Python tool that collects business data from Google Maps, reads their websites and writes the results to Google Sheets using the Gemini API. ▶️ [Watch the demo](https://www.youtube.com/watch?v=vgTvuZC6kmE)
-- **RAG Document Q&A** (planned): ask questions over documents and get answers with their sources.
+Plain HTML, CSS and JavaScript with no build step. Fonts load from Google Fonts. Hosted on GitHub Pages.
 
-## About this site
+## Add an article
 
-- Plain HTML, CSS and a little JavaScript, with no frameworks or build step
-- Responsive layout with light and dark mode
-- Hosted on GitHub Pages with a custom domain and HTTPS
+1. Copy a file in `writing/` and change the title, description, `canonical` and `og:url` links, date and text.
+2. Add it to the list in `writing.html` and `index.html`.
 
 ## Run locally
 
