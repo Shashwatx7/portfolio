@@ -13,8 +13,10 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
 });
 
 // Paint buttons change the colour set (remembered between pages)
-document.querySelectorAll('input[name="paint"]').forEach((input) => {
-  input.checked = input.value === (root.dataset.paint || "cobalt");
+const paints = [...document.querySelectorAll('input[name="paint"]')];
+const painted = paints.find((input) => input.value === root.dataset.paint) || paints[0];
+paints.forEach((input) => {
+  input.checked = input === painted;
   input.addEventListener("change", () => {
     root.dataset.paint = input.value;
     try { localStorage.setItem("paint", input.value); } catch (e) {}
@@ -214,7 +216,7 @@ if (cluster) {
     };
     dots = [];
     const css = getComputedStyle(root);
-    colour = { key: css.getPropertyValue("--key").trim(), wire: "rgba(255,255,255,.3)" };
+    colour = { key: css.getPropertyValue("--glow").trim(), wire: "rgba(255,255,255,.3)" };
     draw(0);
   };
   const stopOf = (pod) => wires.stops[nodes.indexOf(pod.node)][pod.node.slots.indexOf(pod.el.parentElement)];
@@ -341,4 +343,215 @@ if (cluster) {
 
   measure();
   heal();
+}
+
+// Activity: one falling block per GitHub contribution or solved Codeforces problem
+const blocks = document.getElementById("blocks");
+if (blocks) {
+  const section = document.getElementById("activity");
+  const text = document.getElementById("activity-text");
+  const buttons = [...section.querySelectorAll("[data-show]")];
+  const ctx = blocks.getContext("2d");
+  const DAYS = 35;
+  const TOP = 84; // space for the labels above the tallest stack
+  let data = null;
+  let columns = []; // { label, title, count, stack: [{ y, v, tilt }] }
+  let picked = 0;
+  let floor = true;
+  let size = { w: 0, h: 0 };
+  let frame = 0;
+  let last = 0;
+  let timer = 0;
+
+  const dayName = (date, month) => date.toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const views = {
+    github() {
+      const end = Date.parse(data.updated);
+      columns = Array.from({ length: DAYS }, (_, i) => {
+        const date = new Date(end - (DAYS - 1 - i) * 864e5);
+        const count = data.github[date.toISOString().slice(0, 10)] || 0;
+        return { count, label: (DAYS - 1 - i) % 7 ? "" : dayName(date, "short"), title: dayName(date, "long") };
+      });
+      const total = columns.reduce((sum, c) => sum + c.count, 0);
+      const best = columns.reduce((a, b) => (b.count > a.count ? b : a));
+      text.textContent = `${plural(total, "GitHub contribution")} in the five weeks to ${dayName(new Date(end), "long")}.`
+        + (best.count ? ` The tallest stack is ${best.title}, with ${best.count}.` : "");
+    },
+    codeforces() {
+      const ratings = Object.keys(data.codeforces).map(Number);
+      const hardest = Math.max(...ratings);
+      const top = Math.max(1600, hardest + 200);
+      columns = [];
+      for (let rating = 800; rating <= top; rating += 100) {
+        columns.push({ count: data.codeforces[rating] || 0, label: String(rating), title: `Rated ${rating}` });
+      }
+      const total = columns.reduce((sum, c) => sum + c.count, 0);
+      text.textContent = `${plural(total, "Codeforces problem")} solved, stacked by difficulty. The hardest so far is rated ${hardest}.`;
+    },
+  };
+
+  const shape = () => {
+    const tallest = Math.max(1, ...columns.map((c) => c.count));
+    const step = size.w / columns.length;
+    return { step, width: Math.min(step - 2, 84), height: Math.min(18, (size.h - TOP) / tallest) };
+  };
+
+  const drop = () => {
+    const { height } = shape();
+    picked = columns.reduce((best, c, i) => (c.count > columns[best].count ? i : best), 0);
+    columns.forEach((column, i) => {
+      column.stack = Array.from({ length: column.count }, (_, n) => ({
+        // y is the height of the block's bottom edge above the floor
+        y: calm.matches ? n * height : size.h + n * height * 2.4 + (i / columns.length) * 420 + Math.random() * 30,
+        v: 0, tilt: Math.random() - 0.5,
+      }));
+    });
+    wake();
+  };
+
+  const step = (dt, height) => {
+    let moving = false;
+    columns.forEach(({ stack }) => stack.forEach((block, n) => {
+      block.v -= 2400 * dt;
+      block.y += block.v * dt;
+      const below = stack[n - 1];
+      const rest = !floor ? -Infinity : below ? below.y + height : 0;
+      if (block.y <= rest) {
+        block.y = rest;
+        const bounce = -block.v * 0.28;
+        block.v = bounce > 60 ? bounce : Math.max(0, below ? below.v : 0);
+      }
+      if (floor ? block.v || block.y > n * height + 0.5 : block.y > -60) moving = true;
+    }));
+    return moving;
+  };
+
+  const draw = () => {
+    const css = getComputedStyle(root);
+    const key = css.getPropertyValue("--glow").trim();
+    const { step: gap, width, height } = shape();
+    ctx.clearRect(0, 0, size.w, size.h);
+    ctx.textBaseline = "top";
+    columns.forEach((column, i) => {
+      const x = gap * (i + 0.5);
+      if (column.label) {
+        ctx.fillStyle = "rgba(255,255,255,.12)";
+        ctx.fillRect(x - 0.5, 24, 1, size.h);
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textAlign = i === columns.length - 1 && gap < 40 ? "right" : i === 0 && gap < 40 ? "left" : "center";
+        ctx.fillStyle = "#b4bcc6";
+        ctx.fillText(column.label, ctx.textAlign === "right" ? size.w : ctx.textAlign === "left" ? 0 : x, 2);
+      }
+      ctx.fillStyle = "rgba(255,255,255,.28)";
+      ctx.fillRect(x - width / 2, size.h - 3, width, 3);
+      column.stack.forEach((block, n) => {
+        const air = Math.min(1, Math.max(0, block.y - n * height) / 120);
+        ctx.save();
+        ctx.translate(x, size.h - block.y - height / 2);
+        ctx.rotate(block.tilt * air);
+        ctx.fillStyle = i === picked ? key : n % 2 ? "#dfe4e9" : "#f6f8fa";
+        ctx.fillRect(-width / 2, -height / 2 + 0.75, width, height - 1.5);
+        ctx.restore();
+      });
+    });
+
+    // Label on top of the picked stack
+    const column = columns[picked];
+    const x = gap * (picked + 0.5);
+    const top = column.stack.length ? column.stack[column.stack.length - 1].y + height : 0;
+    const y = size.h - top - 50;
+    if (y < 26) return; // still falling
+    ctx.font = '600 15px "Instrument Sans", sans-serif';
+    const half = ctx.measureText(column.title).width / 2;
+    const cx = Math.min(size.w - half, Math.max(half, x));
+    ctx.textAlign = "center";
+    ctx.lineWidth = 6;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#050608";
+    ctx.strokeText(column.title, cx, y + 27);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(column.title, cx, y + 27);
+    ctx.font = '800 25px "Archivo", sans-serif';
+    ctx.strokeText(column.count, cx, y);
+    ctx.fillText(column.count, cx, y);
+  };
+
+  const tick = (now) => {
+    // Small fixed steps, so slow screens see the same speed as fast ones
+    let left = Math.min((now - last) / 1000, 0.5);
+    last = now;
+    const { height } = shape();
+    let moving = true;
+    while (left > 0 && moving) {
+      moving = step(Math.min(left, 1 / 60), height);
+      left -= 1 / 60;
+    }
+    draw();
+    frame = moving ? requestAnimationFrame(tick) : 0;
+  };
+  function wake() {
+    if (calm.matches) { draw(); return; }
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const resize = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    size = { w: blocks.clientWidth, h: blocks.clientHeight };
+    blocks.width = size.w * ratio;
+    blocks.height = size.h * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (!columns.length) return;
+    const { height } = shape();
+    if (!frame) columns.forEach((c) => c.stack.forEach((block, n) => { block.y = n * height; }));
+    draw();
+  };
+
+  const show = (name) => {
+    buttons.forEach((button) => button.setAttribute("aria-pressed", button.dataset.show === name));
+    clearTimeout(timer);
+    const next = () => { floor = true; views[name](); drop(); };
+    if (!columns.length || calm.matches) { next(); return; }
+    floor = false; // the old blocks fall through before the new ones land
+    wake();
+    timer = setTimeout(next, 480);
+  };
+  buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.show)));
+
+  // Passing the pointer over a stack picks it and knocks it into the air
+  const touch = (e) => {
+    if (!columns.length || !floor) return;
+    const box = blocks.getBoundingClientRect();
+    const i = Math.min(columns.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * columns.length)));
+    if (i === picked && e.type === "pointermove") return;
+    picked = i;
+    if (!calm.matches) columns[i].stack.forEach((block, n) => { block.v = 190 + n * 16; });
+    wake();
+  };
+  blocks.addEventListener("pointermove", touch);
+  blocks.addEventListener("pointerdown", touch);
+
+  // A daily job updates the file in the repository; the copy on the site is the fallback
+  const load = async () => {
+    for (const url of ["https://raw.githubusercontent.com/Shashwatx7/portfolio/main/activity.json", "activity.json"]) {
+      try {
+        const reply = await fetch(url);
+        if (reply.ok) return await reply.json();
+      } catch (e) {}
+    }
+    return null;
+  };
+  new IntersectionObserver(async ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    data = await load();
+    if (!data) { section.hidden = true; return; }
+    new ResizeObserver(resize).observe(blocks);
+    new MutationObserver(wake).observe(root, { attributeFilter: ["data-paint"] });
+    resize();
+    show("github");
+  }, { threshold: 0.3 }).observe(blocks);
 }

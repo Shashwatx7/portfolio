@@ -10,6 +10,10 @@ My portfolio, live at [shashwatx.dev](https://shashwatx.dev). I'm a student at I
 
 Plain HTML, CSS and JavaScript with no build step. Fonts load from Google Fonts. Hosted on GitHub Pages.
 
+## Activity blocks
+
+`tools/activity` is a small Go program that saves my public GitHub contributions and solved Codeforces problems to `activity.json`. A GitHub Actions workflow runs it once a day, and `script.js` turns the numbers into blocks.
+
 ## Add an article
 
 1. Copy a file in `writing/` and change the title, description, `canonical` and `og:url` links, date and text.
