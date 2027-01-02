@@ -152,7 +152,7 @@ const lastDays = (data) => Array.from({ length: WINDOW }, (_, i) => {
 });
 const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
 
-// Intro: a flip-dot display. Each key shows one thing I make as a small moving picture.
+// Intro: a flip-dot display. Each key shows a moving picture with the numbers under it.
 const display = document.getElementById("dots");
 if (display) {
   const COLS = 56;
@@ -162,18 +162,20 @@ if (display) {
   const title = document.getElementById("caption-title");
   const text = document.getElementById("caption-text");
   const link = document.getElementById("caption-link");
+  const stats = document.getElementById("caption-stats");
   const box = document.querySelector(".console");
 
   // 5 by 7 letters, one number per row
   const FONT = {
     H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], M: [17, 27, 21, 21, 17, 17, 17], S: [15, 16, 16, 14, 1, 1, 30],
-    A: [14, 17, 17, 31, 17, 17, 17], W: [17, 17, 17, 21, 21, 21, 10], T: [31, 4, 4, 4, 4, 4, 4], "'": [4, 4, 8, 0, 0, 0, 0], ",": [0, 0, 0, 0, 4, 4, 8],
+    A: [14, 17, 17, 31, 17, 17, 17], W: [17, 17, 17, 21, 21, 21, 10], T: [31, 4, 4, 4, 4, 4, 4], O: [14, 17, 17, 17, 17, 17, 14], L: [16, 16, 16, 16, 16, 16, 31], V: [17, 17, 17, 17, 17, 10, 4], E: [31, 16, 16, 30, 16, 16, 31], D: [30, 17, 17, 17, 17, 17, 30],
+    "'": [4, 4, 8, 0, 0, 0, 0], ",": [0, 0, 0, 0, 4, 4, 8],
     0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2],
     5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
   };
-  let grid = new Uint8Array(COLS * ROWS);
-  const dot = (x, y) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < COLS && y < ROWS) grid[y * COLS + x] = 1; };
-  const fill = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); };
+  const grid = new Uint8Array(COLS * ROWS); // 0 is navy, 1 is white, 2 is amber
+  const dot = (x, y, color = 1) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < COLS && y < ROWS) grid[y * COLS + x] = color; };
+  const fill = (x, y, w, h, color) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, color); };
   const frameBox = (x, y, w, h) => { fill(x, y, w, 1); fill(x, y + h - 1, w, 1); fill(x, y, 1, h); fill(x + w - 1, y, 1, h); };
   const line = (x1, y1, x2, y2) => { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); for (let i = 0; i <= n; i++) dot(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n); };
   const write = (word, x, y, scale = 1) => [...word].forEach((letter, i) => (FONT[letter] || []).forEach((row, j) => {
@@ -181,71 +183,67 @@ if (display) {
   }));
 
   let data = null;
-  const LINES = [26, 18, 30, 22];
   // Each picture draws frame f, ten frames a second
   const scenes = {
-    hello: { draw(f) {
-      write("HI, I'M", 7, 2);
-      write("SHASHWAT", 4, 11);
-      for (let x = 0; x < COLS; x++) dot(x, 24 + Math.sin(x / 4 + f / 3) * 2);
-    } },
-    podlint: { title: "podlint", text: "Reads a Kubernetes file and flags risky settings before you apply it.", go: "View code", href: "https://github.com/Shashwatx7/podlint", draw(f) {
-      const at = calm.matches ? 4 : Math.floor(f / 9) % 7;
-      LINES.forEach((width, i) => {
-        const y = 3 + i * 6;
-        fill(3, y + 1, width, 2);
-        if (i === at) fill(3 + (f % 9) * 4, y - 1, 2, 6);
-        if (i >= at) return;
-        if (i % 2) { line(45, y, 49, y + 4); line(49, y, 45, y + 4); } else { line(44, y + 2, 46, y + 4); line(46, y + 4, 50, y); }
-      });
-    } },
-    shortlink: { title: "shortlink-api", text: "Turns a long link into a short one, then sends visitors to the right page.", go: "View code", href: "https://github.com/Shashwatx7/shortlink-api", draw(f) {
-      const t = calm.matches ? 44 : f % 60;
-      const shrink = Math.min(1, Math.max(0, (t - 12) / 10));
-      fill(3, 4 + shrink * 9, Math.min(50, 4 + t * 5) * (1 - shrink) + 12 * shrink, 3);
-      if (t < 23) return;
-      const x = Math.min(38, 17 + (t - 23) * 1.6);
-      for (let i = 17; i < x; i += 3) dot(i, 14);
-      line(x - 2, 12, x, 14); line(x - 2, 16, x, 14);
-      frameBox(42, 6, 12, 17);
-      if (x === 38) { fill(44, 9, 8, 2); fill(44, 13, 8, 1); fill(44, 16, 6, 1); fill(44, 19, 7, 1); }
-    } },
-    articles: { title: "Articles", text: "Guides to Go, Docker and Kubernetes, with real results you can repeat.", go: "Read them", href: "writing.html", draw(f) {
-      frameBox(13, 0, 30, 28);
-      let left = calm.matches ? 200 : (f * 2) % 150;
-      [[3, 16, 2], [8, 23, 1], [11, 24, 1], [14, 19, 1], [18, 24, 1], [21, 22, 1], [24, 13, 1]].forEach(([y, width, thick]) => {
-        if (left <= 0) return;
-        fill(16, y, Math.min(left, width), thick);
-        if (left < width && f % 4 < 2) fill(17 + left, y - 1, 1, 3);
-        left -= width;
-      });
-    } },
-    github: { title: "GitHub", get text() { return data ? `${sum(lastDays(data).map((d) => d.count))} contributions in the last five weeks. You can play them as music below.` : "My public code and recent work."; }, go: "Hear them", href: "#activity", draw(f) {
-      if (!data) return;
-      const days = lastDays(data);
-      const most = Math.max(1, ...days.map((d) => d.count));
-      const shown = calm.matches ? WINDOW : f;
-      write(String(sum(days.slice(0, shown).map((d) => d.count))), 2, 1);
-      fill(2, 27, 52, 1);
-      days.slice(0, shown).forEach((d, i) => { const h = Math.ceil((d.count / most) * 24); fill(3 + i * 1.5, 27 - h, 1, h); });
-    } },
-    codeforces: { title: "Codeforces", get text() { return data ? `${sum(Object.values(data.codeforces))} problems solved so far, the hardest rated ${Math.max(...Object.keys(data.codeforces))}.` : "Where I practise algorithms."; }, go: "View profile", href: "https://codeforces.com/profile/snowman_7", draw(f) {
-      if (!data) return;
-      const total = sum(Object.values(data.codeforces));
-      const n = String(calm.matches ? total : Math.min(total, f));
-      const scale = n.length > 2 ? 2 : 3;
-      write(n, Math.round((COLS - (n.length * 6 - 1) * scale) / 2), 2, scale);
-      for (let i = 0; i < Math.min(+n, 27); i++) dot(1 + i * 2, 26);
-    } },
-    email: { title: "Email", text: "Have something that needs explaining? Write to me.", go: "hi@shashwatx.dev", href: "mailto:hi@shashwatx.dev", draw(f) {
-      frameBox(11, 7, 34, 20);
-      const tip = calm.matches ? 17 : 17 + Math.round(Math.sin(f / 5) * 3);
-      line(11, 7, 28, tip); line(44, 7, 27, tip);
-      if (calm.matches || f % 10 < 6) fill(46, 2, 5, 5);
-    } },
+    hello: {
+      title: "Shashwat Sharma", text: "Third year, IIT Roorkee", go: "About me", href: "#about",
+      stats: () => [[sum(lastDays(data).map((d) => d.count)), "GitHub contributions"], [sum(Object.values(data.codeforces)), "Codeforces problems"], [document.querySelectorAll(".posts li").length, "articles written"]],
+      draw(f) {
+        write("HI, I'M", 7, 2);
+        write("SHASHWAT", 4, 11);
+        for (let x = 0; x < COLS; x++) dot(x, 24 + Math.sin(x / 4 + f / 3) * 2, 2);
+      },
+    },
+    github: {
+      title: "GitHub", text: "Shashwatx7", go: "View profile", href: "https://github.com/Shashwatx7",
+      stats() {
+        const counts = lastDays(data).map((d) => d.count);
+        return [[sum(counts), "contributions, 5 weeks"], [counts.filter(Boolean).length, "active days"], [Math.max(...counts), "on my busiest day"]];
+      },
+      // One bar a day for five weeks, the busiest day in amber
+      draw(f) {
+        if (!data) return;
+        const counts = lastDays(data).map((d) => d.count);
+        const most = Math.max(1, ...counts);
+        const shown = calm.matches ? WINDOW : f;
+        write(String(sum(counts.slice(0, shown))), 2, 1);
+        fill(2, 27, 54, 1);
+        counts.slice(0, shown).forEach((count, i) => { const h = Math.ceil((count / most) * 17); fill(3 + i * 1.5, 27 - h, 1, h, count === most ? 2 : 1); });
+      },
+    },
+    codeforces: {
+      title: "Codeforces", text: "snowman_7", go: "View profile", href: "https://codeforces.com/profile/snowman_7",
+      stats() {
+        const ratings = Object.keys(data.codeforces).map(Number);
+        const easiest = Math.min(...ratings);
+        const total = sum(Object.values(data.codeforces));
+        return [[total, "problems solved"], [Math.max(...ratings), "hardest rating"], [total - data.codeforces[easiest], `rated above ${easiest}`]];
+      },
+      // One block a problem, easiest first, the harder ones in amber
+      draw(f) {
+        if (!data) return;
+        const ratings = Object.keys(data.codeforces).map(Number).sort((a, b) => a - b);
+        const solved = ratings.flatMap((rating) => Array(data.codeforces[rating]).fill(rating));
+        const shown = calm.matches ? solved.length : Math.min(solved.length, f);
+        write(String(shown), 2, 2, shown > 99 ? 1 : 2);
+        write("SOLVED", 2, 20);
+        solved.slice(-48).slice(0, shown).forEach((rating, i) => fill(31 + (i % 8) * 3, 2 + Math.floor(i / 8) * 3, 2, 2, rating > ratings[0] ? 2 : 1));
+      },
+    },
+    email: {
+      title: "Email", text: "Say hello", go: "Write to me", href: "mailto:hi@shashwatx.dev",
+      stats: () => [["hi@shashwatx.dev", "my email address"]],
+      draw(f) {
+        frameBox(11, 7, 34, 20);
+        const tip = calm.matches ? 17 : 17 + Math.round(Math.sin(f / 5) * 3);
+        line(11, 7, 28, tip); line(44, 7, 27, tip);
+        if (calm.matches || f % 10 < 6) fill(46, 2, 5, 5, 2);
+      },
+    },
   };
 
-  const now = new Float32Array(COLS * ROWS);   // 0 is the black side, 1 is the white side
+  const now = new Float32Array(COLS * ROWS);   // 0 is the navy side, 1 is the lit side
+  const tint = new Uint8Array(COLS * ROWS).fill(1); // colour of the lit side
   const wait = new Float32Array(COLS * ROWS);  // ms before a disc may turn
   const poked = new Float64Array(COLS * ROWS); // discs turned by the pointer, until this time
   let current = "hello";
@@ -259,10 +257,9 @@ if (display) {
     const y = Math.floor(i / COLS) * pitch;
     const side = now[i];
     const r = pitch * 0.43;
-    ctx.fillStyle = "#090909";
+    ctx.fillStyle = "#000";
     ctx.fillRect(x, y, pitch, pitch);
-    const level = side > 0.5 ? 242 : 38;
-    ctx.fillStyle = `rgb(${level} ${level} ${level})`;
+    ctx.fillStyle = side <= 0.5 ? "#14213d" : tint[i] === 2 ? "#fca311" : "#fff";
     ctx.beginPath();
     ctx.ellipse(x + pitch / 2, y + pitch / 2, r, Math.max(0.6, r * Math.abs(Math.cos(Math.PI * side))), -0.5, 0, 7);
     ctx.fill();
@@ -271,7 +268,8 @@ if (display) {
     grid.fill(0);
     scenes[current].draw(Math.floor((time - started) / 100));
     for (let i = 0; i < grid.length; i++) {
-      const goal = poked[i] > time ? 1 - grid[i] : grid[i];
+      const goal = poked[i] > time ? +!grid[i] : +!!grid[i];
+      if (grid[i] && grid[i] !== tint[i]) { tint[i] = grid[i]; paintDot(i); }
       if (now[i] === goal) { wait[i] = 0; continue; }
       if (wait[i] > 0) { wait[i] -= dt; continue; }
       now[i] = goal > now[i] ? Math.min(1, now[i] + dt / 110) : Math.max(0, now[i] - dt / 110);
@@ -285,19 +283,31 @@ if (display) {
   };
   const still = () => update(performance.now(), 1e6);
 
+  const caption = () => {
+    const scene = scenes[current];
+    title.textContent = scene.title;
+    text.textContent = scene.text;
+    link.textContent = scene.go;
+    link.href = scene.href;
+    const rows = data || current === "email" ? scene.stats() : [];
+    stats.replaceChildren(...rows.map(([value, label]) => {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      if (rows.length === 1) row.className = "whole";
+      dt.textContent = label;
+      dd.textContent = value;
+      row.append(dt, dd);
+      return row;
+    }));
+  };
+
   const show = (name) => {
     current = name;
     started = performance.now() + (calm.matches ? 0 : 250);
     for (let i = 0; i < wait.length; i++) wait[i] = calm.matches ? 0 : (i % COLS) * 7 + Math.random() * 60;
     keys.forEach((key) => key.setAttribute("aria-pressed", key.dataset.scene === name));
-    const scene = scenes[name];
-    if (scene.title) {
-      title.textContent = scene.title;
-      text.textContent = scene.text;
-      link.textContent = scene.go;
-      link.href = scene.href;
-      link.hidden = false;
-    }
+    caption();
     if (calm.matches) still();
   };
 
@@ -341,7 +351,7 @@ if (display) {
     last = performance.now();
     raf = requestAnimationFrame(tick);
   }).observe(display);
-  loadActivity().then((result) => { data = result; });
+  loadActivity().then((result) => { data = result; caption(); if (calm.matches) still(); });
 }
 
 // Activity: a music box. Every contribution or solved problem is a hole in a paper tape.
@@ -414,14 +424,14 @@ if (tape) {
     ctx.clearRect(0, 0, w, h);
     const from = Math.max(0, x0 - col * 2);
     const to = Math.min(w, x0 + (columns.length + 1) * col);
-    ctx.fillStyle = "#e4e4e4";
+    ctx.fillStyle = "#e5e5e5";
     ctx.fillRect(from, 10, to - from, h - 20);
-    ctx.fillStyle = "#c9c9c9";
+    ctx.fillStyle = "#b3b8c2";
     for (let row = 0; row < ROWS; row++) ctx.fillRect(from, rowY(row), to - from, 1);
 
     const firstCol = Math.max(-2, Math.floor((from - x0) / col));
     const lastCol = Math.ceil((to - x0) / col);
-    ctx.fillStyle = "#050505";
+    ctx.fillStyle = "#000";
     for (let i = firstCol; i < lastCol; i++) for (const y of [22, h - 22]) {
       ctx.beginPath();
       ctx.arc(x0 + (i + 0.5) * col, y, 2.6, 0, 7);
@@ -432,7 +442,7 @@ if (tape) {
     groups.forEach((group) => {
       const x = x0 + group.start * col;
       if (x > w || x < -300) return;
-      ctx.fillStyle = "#050505";
+      ctx.fillStyle = "#000";
       ctx.fillRect(x - 1, 34, 2, h - 68);
       // On short runs the full date would touch the next one, so print something shorter
       const room = (group.count + 1.4) * col;
@@ -445,12 +455,12 @@ if (tape) {
       if (row < 0) continue;
       const x = x0 + i * col + col / 2;
       const age = (time - (hits.get(i) ?? -1e9)) / 600;
-      ctx.fillStyle = "#050505";
+      ctx.fillStyle = age < 1 ? "#fca311" : "#000";
       ctx.beginPath();
       ctx.arc(x, rowY(row), age < 1 ? radius * (1.7 - 0.7 * age) : radius, 0, 7);
       ctx.fill();
       if (age < 1) {
-        ctx.strokeStyle = `rgba(0,0,0,${1 - age})`;
+        ctx.strokeStyle = `rgba(20,33,61,${1 - age})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, rowY(row), radius + age * 26, 0, 7);
@@ -460,13 +470,12 @@ if (tape) {
 
     // Read head: a steel bar with one tooth per note; the tooth jumps when it is struck
     const hx = headX();
-    ctx.fillStyle = "#1b1b1b";
+    ctx.fillStyle = "#14213d";
     ctx.fillRect(hx - 9, 0, 18, h);
-    ctx.fillStyle = "#8c8c8c";
     for (let row = 0; row < ROWS; row++) {
       let jump = 0;
       hits.forEach((when, i) => { if (columns[i]?.row === row) jump = Math.max(jump, 1 - (time - when) / 260); });
-      ctx.fillStyle = jump > 0 ? "#fff" : "#8c8c8c";
+      ctx.fillStyle = jump > 0 ? "#fca311" : "#e5e5e5";
       const width = 10 + jump * 16;
       ctx.fillRect(hx - width / 2, rowY(row) - 2.5, width, 5);
     }
