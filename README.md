@@ -10,9 +10,9 @@ My portfolio, live at [shashwatx.dev](https://shashwatx.dev). I'm a student at I
 
 Plain HTML, CSS and JavaScript with no build step. Fonts load from Google Fonts. Hosted on GitHub Pages.
 
-## Activity blocks
+## Activity music box
 
-`tools/activity` is a small Go program that saves my public GitHub contributions and solved Codeforces problems to `activity.json`. A GitHub Actions workflow runs it once a day, and `script.js` turns the numbers into blocks.
+`tools/activity` is a small Go program that saves my public GitHub contributions and solved Codeforces problems to `activity.json`. A GitHub Actions workflow runs it once a day, and `script.js` punches the numbers into a paper tape that plays as music.
 
 ## Add an article
 

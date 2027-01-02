@@ -6,8 +6,8 @@
   <title>I shrank a Go Docker image from 1.44 GB to 15.7 MB | Shashwat Sharma</title>
   <meta name="description" content="Five Dockerfiles for the same Go API, measured one by one, and why the smallest image is not the one to ship.">
   <meta name="author" content="Shashwat Sharma">
-  <meta name="theme-color" content="#e6e9ee" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://shashwatx.dev/writing/shrink-go-docker-image.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="I shrank a Go Docker image from 1.44 GB to 15.7 MB | Shashwat Sharma">
@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://shashwatx.dev/writing/shrink-go-docker-image.html">
   <meta property="og:image" content="https://shashwatx.dev/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="../favicon.svg?v=4" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
@@ -26,8 +26,6 @@
     try {
       var t = localStorage.getItem("theme");
       if (t) document.documentElement.dataset.theme = t;
-      var p = localStorage.getItem("paint");
-      if (p) document.documentElement.dataset.paint = p;
     } catch (e) {}
   </script>
   <script src="../script.js" defer></script>
@@ -44,6 +42,7 @@
         <li><a href="../index.html#contact">Contact</a></li>
       </ul>
       <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+      <button id="mute" class="mute" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="speaker" d="M4 9v6h4l5 4.5v-15L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.6 8.6 0 0 1 0 12"/><path class="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     </nav>
   </header>
 

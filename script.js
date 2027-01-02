@@ -12,17 +12,6 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
   try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
 });
 
-// Paint buttons change the colour set (remembered between pages)
-const paints = [...document.querySelectorAll('input[name="paint"]')];
-const painted = paints.find((input) => input.value === root.dataset.paint) || paints[0];
-paints.forEach((input) => {
-  input.checked = input === painted;
-  input.addEventListener("change", () => {
-    root.dataset.paint = input.value;
-    try { localStorage.setItem("paint", input.value); } catch (e) {}
-  });
-});
-
 // Pointer effects: ruler needles follow the mouse and project panels tilt
 if (matchMedia("(hover: hover)").matches && !calm.matches) {
   document.querySelectorAll(".section").forEach((section) => {
@@ -84,474 +73,486 @@ document.querySelectorAll(".code").forEach((block) => {
   block.append(button);
 });
 
-// Hero: a small Kubernetes simulation. Crash pods or nodes and it heals itself.
-const cluster = document.getElementById("cluster");
-if (cluster) {
-  const $ = (id) => document.getElementById(id);
-  const board = cluster.querySelector(".board");
-  const canvas = cluster.querySelector("canvas");
-  const ctx = canvas.getContext("2d");
-  const gateway = cluster.querySelector(".gateway");
-  const nodes = [...cluster.querySelectorAll(".bay")].map((bay, i) => ({
-    name: `node-${i + 1}`, bay, slots: [...bay.querySelectorAll(".slot")], down: false,
-  }));
-  const MAX = 12;
-  let want = 6;
-  let pods = [];
-  let served = 0;
-
-  const say = (text) => { $("event").textContent = text; };
-  const podName = () => Array.from({ length: 5 }, () => "bcdfghjklmnpqrstvwxz2456789"[Math.floor(Math.random() * 27)]).join("");
-  const running = () => pods.filter((pod) => pod.ready);
-
-  const status = () => {
-    $("ready").textContent = `${running().length} of ${want}`;
-    $("want").textContent = want;
-    $("fewer").disabled = want === 1;
-    $("more").disabled = want === MAX;
-    $("crash-node").disabled = nodes.filter((node) => !node.down).length < 2;
-  };
-
-  const remove = (pod) => {
-    pods = pods.filter((other) => other !== pod);
-    clearTimeout(pod.timer);
-    const focused = pod.el === document.activeElement;
-    pod.el.remove();
-    if (focused && pods.length) pods[0].el.focus();
-  };
-
-  const start = (node, slot) => {
-    const pod = { name: podName(), node, ready: false, el: document.createElement("button") };
-    pod.el.type = "button";
-    pod.el.className = "pod";
-    pod.el.textContent = pod.name;
-    pod.el.setAttribute("aria-label", `Crash pod ${pod.name} on ${node.name}`);
-    pod.el.addEventListener("click", () => {
-      burst(pod);
-      remove(pod);
-      status();
-      say(`Pod ${pod.name} crashed.`);
-      setTimeout(() => heal(`Pod ${pod.name} crashed.`), 450);
-    });
-    pod.timer = setTimeout(() => {
-      pod.ready = true;
-      pod.el.classList.add("ready");
-      status();
-    }, 700 + Math.random() * 500);
-    slot.append(pod.el);
-    pods.push(pod);
-    return pod;
-  };
-
-  // The control loop: compare what is running with what was asked for, then fix the gap
-  const heal = (reason) => {
-    const started = [];
-    while (pods.length > want) remove(pods[pods.length - 1]);
-    while (pods.length < want) {
-      const count = (node) => pods.filter((pod) => pod.node === node).length;
-      const node = nodes.filter((n) => !n.down && count(n) < n.slots.length).sort((a, b) => count(a) - count(b))[0];
-      if (!node) break;
-      started.push(start(node, node.slots.find((slot) => !slot.firstChild)));
+// Sounds are made in the browser, start only after a click, and can be muted
+const sound = (() => {
+  let ctx = null;
+  let out = null;
+  let muted = false;
+  try { muted = localStorage.getItem("sound") === "off"; } catch (e) {}
+  const ready = () => {
+    if (muted || !window.AudioContext) return false;
+    if (!ctx) {
+      ctx = new AudioContext();
+      out = ctx.createDynamicsCompressor();
+      out.connect(ctx.destination);
     }
-    status();
-    const waiting = want - pods.length;
-    const result = waiting ? `No room for ${waiting} pod${waiting > 1 ? "s" : ""} yet.`
-      : started.length === 1 ? `Started ${started[0].name} on ${started[0].node.name}.`
-      : started.length ? `Started ${started.length} new pods.` : "";
-    if (reason) say(`${reason} ${result}`.trim());
+    if (ctx.state === "suspended") ctx.resume();
+    return true;
   };
-
-  const scale = (by) => {
-    want = Math.min(MAX, Math.max(1, want + by));
-    heal(`Scaled to ${want}.`);
+  const tone = (freq, { type = "sine", volume = 0.1, length = 0.2, delay = 0, drop = 1 } = {}) => {
+    const at = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, at);
+    if (drop !== 1) osc.frequency.exponentialRampToValueAtTime(freq * drop, at + length);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume, at + 0.003);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    osc.connect(gain).connect(out);
+    osc.start(at);
+    osc.stop(at + length + 0.02);
   };
-  $("fewer").addEventListener("click", () => scale(-1));
-  $("more").addEventListener("click", () => scale(1));
-
-  $("crash-node").addEventListener("click", () => {
-    const up = nodes.filter((node) => !node.down);
-    if (up.length < 2) return;
-    // Pick the busiest node, so there is something to see
-    const load = (node) => pods.filter((pod) => pod.node === node).length;
-    const node = up.sort((a, b) => load(b) - load(a) || Math.random() - 0.5)[0];
-    node.down = true;
-    node.bay.classList.add("down");
-    pods.filter((pod) => pod.node === node).forEach((pod) => { burst(pod); remove(pod); });
-    status();
-    say(`${node.name} went down.`);
-    setTimeout(() => heal(`${node.name} went down.`), 700);
-    setTimeout(() => {
-      node.down = false;
-      node.bay.classList.remove("down");
-      heal(`${node.name} is back.`);
-    }, 7000);
-  });
-
-  // Traffic: each request travels from the service, along the wires, to a running pod
-  let dots = [];
-  let shards = [];
-  let wires = null;
-  let colour = {};
-  let spikeUntil = 0;
-  let nextDot = 0;
-  let last = 0;
-  let frame = 0;
-
-  const measure = () => {
-    const box = board.getBoundingClientRect();
-    const scaleBy = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = box.width * scaleBy;
-    canvas.height = box.height * scaleBy;
-    ctx.setTransform(scaleBy, 0, 0, scaleBy, 0, 0);
-    const g = gateway.getBoundingClientRect();
-    const top = nodes[0].bay.getBoundingClientRect().top - box.top;
-    const gy = g.bottom - box.top;
-    wires = {
-      gx: g.left + g.width / 2 - box.left, gy, bus: (gy + top) / 2,
-      rails: nodes.map((node) => node.bay.getBoundingClientRect().left - box.left + 9),
-      stops: nodes.map((node) => node.slots.map((slot) => {
-        const s = slot.getBoundingClientRect();
-        return { x: s.left - box.left, y: s.top - box.top + s.height / 2, w: s.width, h: s.height };
-      })),
-    };
-    dots = [];
-    const css = getComputedStyle(root);
-    colour = { key: css.getPropertyValue("--glow").trim(), wire: "rgba(255,255,255,.3)" };
-    draw(0);
+  return {
+    get muted() { return muted; },
+    set muted(value) {
+      muted = value;
+      try { localStorage.setItem("sound", value ? "off" : "on"); } catch (e) {}
+      if (ctx && value) ctx.suspend();
+    },
+    click() { if (ready()) { tone(1900, { type: "square", volume: 0.02, length: 0.018 }); tone(190, { volume: 0.13, length: 0.06, drop: 0.5 }); } },
+    // Many tiny ticks, like the discs of a station board turning over
+    flip() { if (ready()) for (let i = 0; i < 16; i++) tone(1500 + Math.random() * 1800, { type: "square", volume: 0.008, length: 0.012, delay: 0.03 + i * 0.024 + Math.random() * 0.012 }); },
+    // Music box: a soft note with a quiet high overtone
+    note(row) {
+      if (!ready()) return;
+      const freq = 349.23 * 2 ** (([0, 2, 4, 7, 9][row % 5] + 12 * Math.floor(row / 5)) / 12);
+      tone(freq, { volume: 0.16, length: 1.3 });
+      tone(freq * 4, { volume: 0.03, length: 0.35 });
+    },
   };
-  const stopOf = (pod) => wires.stops[nodes.indexOf(pod.node)][pod.node.slots.indexOf(pod.el.parentElement)];
+})();
 
-  const route = (pod) => {
-    const rail = wires.rails[nodes.indexOf(pod.node)];
-    const stop = stopOf(pod);
-    return [[wires.gx, wires.gy], [wires.gx, wires.bus], [rail, wires.bus], [rail, stop.y], [stop.x, stop.y]];
-  };
-  const pointAt = (path, distance) => {
-    for (let i = 1; i < path.length; i++) {
-      const [ax, ay] = path[i - 1];
-      const [bx, by] = path[i];
-      const length = Math.hypot(bx - ax, by - ay);
-      if (distance <= length) {
-        const t = length ? distance / length : 1;
-        return [ax + (bx - ax) * t, ay + (by - ay) * t];
-      }
-      distance -= length;
-    }
-    return null;
-  };
+const mute = document.getElementById("mute");
+const showMute = () => {
+  mute.setAttribute("aria-pressed", sound.muted);
+  mute.title = sound.muted ? "Sound is off" : "Sound is on";
+};
+mute.addEventListener("click", () => { sound.muted = !sound.muted; showMute(); });
+showMute();
+document.addEventListener("click", (e) => { if (e.target.closest("a, button")) sound.click(); });
 
-  function burst(pod) {
-    if (calm.matches || !wires) return;
-    const s = stopOf(pod);
-    for (let i = 0; i < 16; i++) {
-      shards.push({
-        x: s.x + Math.random() * s.w, y: s.y + (Math.random() - 0.5) * s.h,
-        vx: (Math.random() - 0.5) * 420, vy: -80 - Math.random() * 260,
-        size: 4 + Math.random() * 9, turn: Math.random() * 6, life: 1, hot: i % 3 === 0,
-      });
-    }
+// GitHub and Codeforces numbers. A nightly job updates the copy in the repository;
+// the copy on the site is the fallback.
+let activity = null;
+const loadActivity = () => activity ??= (async () => {
+  for (const url of ["https://raw.githubusercontent.com/Shashwatx7/portfolio/main/activity.json", "activity.json"]) {
+    try {
+      const reply = await fetch(url);
+      if (reply.ok) return await reply.json();
+    } catch (e) {}
   }
+  return null;
+})();
+const DAY = 864e5;
+const WINDOW = 35; // days shown, five weeks
+const lastDays = (data) => Array.from({ length: WINDOW }, (_, i) => {
+  const date = new Date(Date.parse(data.updated) - (WINDOW - 1 - i) * DAY);
+  return { date, count: data.github[date.toISOString().slice(0, 10)] || 0 };
+});
+const sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
 
-  const draw = (dt) => {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 2;
-    ctx.lineCap = ctx.lineJoin = "round";
-    ctx.strokeStyle = colour.wire;
+// Intro: a flip-dot display. Each key shows one thing I make as a small moving picture.
+const display = document.getElementById("dots");
+if (display) {
+  const COLS = 56;
+  const ROWS = 28;
+  const ctx = display.getContext("2d");
+  const keys = [...document.querySelectorAll(".keys button")];
+  const title = document.getElementById("caption-title");
+  const text = document.getElementById("caption-text");
+  const link = document.getElementById("caption-link");
+  const box = document.querySelector(".console");
+
+  // 5 by 7 letters, one number per row
+  const FONT = {
+    H: [17, 17, 17, 31, 17, 17, 17], I: [14, 4, 4, 4, 4, 4, 14], M: [17, 27, 21, 21, 17, 17, 17], S: [15, 16, 16, 14, 1, 1, 30],
+    A: [14, 17, 17, 31, 17, 17, 17], W: [17, 17, 17, 21, 21, 21, 10], T: [31, 4, 4, 4, 4, 4, 4], "'": [4, 4, 8, 0, 0, 0, 0], ",": [0, 0, 0, 0, 4, 4, 8],
+    0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2],
+    5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
+  };
+  let grid = new Uint8Array(COLS * ROWS);
+  const dot = (x, y) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < COLS && y < ROWS) grid[y * COLS + x] = 1; };
+  const fill = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j); };
+  const frameBox = (x, y, w, h) => { fill(x, y, w, 1); fill(x, y + h - 1, w, 1); fill(x, y, 1, h); fill(x + w - 1, y, 1, h); };
+  const line = (x1, y1, x2, y2) => { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); for (let i = 0; i <= n; i++) dot(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n); };
+  const write = (word, x, y, scale = 1) => [...word].forEach((letter, i) => (FONT[letter] || []).forEach((row, j) => {
+    for (let b = 0; b < 5; b++) if (row & (16 >> b)) fill(x + (i * 6 + b) * scale, y + j * scale, scale, scale);
+  }));
+
+  let data = null;
+  const LINES = [26, 18, 30, 22];
+  // Each picture draws frame f, ten frames a second
+  const scenes = {
+    hello: { draw(f) {
+      write("HI, I'M", 7, 2);
+      write("SHASHWAT", 4, 11);
+      for (let x = 0; x < COLS; x++) dot(x, 24 + Math.sin(x / 4 + f / 3) * 2);
+    } },
+    podlint: { title: "podlint", text: "Reads a Kubernetes file and flags risky settings before you apply it.", go: "View code", href: "https://github.com/Shashwatx7/podlint", draw(f) {
+      const at = calm.matches ? 4 : Math.floor(f / 9) % 7;
+      LINES.forEach((width, i) => {
+        const y = 3 + i * 6;
+        fill(3, y + 1, width, 2);
+        if (i === at) fill(3 + (f % 9) * 4, y - 1, 2, 6);
+        if (i >= at) return;
+        if (i % 2) { line(45, y, 49, y + 4); line(49, y, 45, y + 4); } else { line(44, y + 2, 46, y + 4); line(46, y + 4, 50, y); }
+      });
+    } },
+    shortlink: { title: "shortlink-api", text: "Turns a long link into a short one, then sends visitors to the right page.", go: "View code", href: "https://github.com/Shashwatx7/shortlink-api", draw(f) {
+      const t = calm.matches ? 44 : f % 60;
+      const shrink = Math.min(1, Math.max(0, (t - 12) / 10));
+      fill(3, 4 + shrink * 9, Math.min(50, 4 + t * 5) * (1 - shrink) + 12 * shrink, 3);
+      if (t < 23) return;
+      const x = Math.min(38, 17 + (t - 23) * 1.6);
+      for (let i = 17; i < x; i += 3) dot(i, 14);
+      line(x - 2, 12, x, 14); line(x - 2, 16, x, 14);
+      frameBox(42, 6, 12, 17);
+      if (x === 38) { fill(44, 9, 8, 2); fill(44, 13, 8, 1); fill(44, 16, 6, 1); fill(44, 19, 7, 1); }
+    } },
+    articles: { title: "Articles", text: "Guides to Go, Docker and Kubernetes, with real results you can repeat.", go: "Read them", href: "writing.html", draw(f) {
+      frameBox(13, 0, 30, 28);
+      let left = calm.matches ? 200 : (f * 2) % 150;
+      [[3, 16, 2], [8, 23, 1], [11, 24, 1], [14, 19, 1], [18, 24, 1], [21, 22, 1], [24, 13, 1]].forEach(([y, width, thick]) => {
+        if (left <= 0) return;
+        fill(16, y, Math.min(left, width), thick);
+        if (left < width && f % 4 < 2) fill(17 + left, y - 1, 1, 3);
+        left -= width;
+      });
+    } },
+    github: { title: "GitHub", get text() { return data ? `${sum(lastDays(data).map((d) => d.count))} contributions in the last five weeks. You can play them as music below.` : "My public code and recent work."; }, go: "Hear them", href: "#activity", draw(f) {
+      if (!data) return;
+      const days = lastDays(data);
+      const most = Math.max(1, ...days.map((d) => d.count));
+      const shown = calm.matches ? WINDOW : f;
+      write(String(sum(days.slice(0, shown).map((d) => d.count))), 2, 1);
+      fill(2, 27, 52, 1);
+      days.slice(0, shown).forEach((d, i) => { const h = Math.ceil((d.count / most) * 24); fill(3 + i * 1.5, 27 - h, 1, h); });
+    } },
+    codeforces: { title: "Codeforces", get text() { return data ? `${sum(Object.values(data.codeforces))} problems solved so far, the hardest rated ${Math.max(...Object.keys(data.codeforces))}.` : "Where I practise algorithms."; }, go: "View profile", href: "https://codeforces.com/profile/snowman_7", draw(f) {
+      if (!data) return;
+      const total = sum(Object.values(data.codeforces));
+      const n = String(calm.matches ? total : Math.min(total, f));
+      const scale = n.length > 2 ? 2 : 3;
+      write(n, Math.round((COLS - (n.length * 6 - 1) * scale) / 2), 2, scale);
+      for (let i = 0; i < Math.min(+n, 27); i++) dot(1 + i * 2, 26);
+    } },
+    email: { title: "Email", text: "Have something that needs explaining? Write to me.", go: "hi@shashwatx.dev", href: "mailto:hi@shashwatx.dev", draw(f) {
+      frameBox(11, 7, 34, 20);
+      const tip = calm.matches ? 17 : 17 + Math.round(Math.sin(f / 5) * 3);
+      line(11, 7, 28, tip); line(44, 7, 27, tip);
+      if (calm.matches || f % 10 < 6) fill(46, 2, 5, 5);
+    } },
+  };
+
+  const now = new Float32Array(COLS * ROWS);   // 0 is the black side, 1 is the white side
+  const wait = new Float32Array(COLS * ROWS);  // ms before a disc may turn
+  const poked = new Float64Array(COLS * ROWS); // discs turned by the pointer, until this time
+  let current = "hello";
+  let started = performance.now();
+  let pitch = 8;
+  let raf = 0;
+  let last = 0;
+
+  const paintDot = (i) => {
+    const x = (i % COLS) * pitch;
+    const y = Math.floor(i / COLS) * pitch;
+    const side = now[i];
+    const r = pitch * 0.43;
+    ctx.fillStyle = "#090909";
+    ctx.fillRect(x, y, pitch, pitch);
+    const level = side > 0.5 ? 242 : 38;
+    ctx.fillStyle = `rgb(${level} ${level} ${level})`;
     ctx.beginPath();
-    ctx.moveTo(wires.gx, wires.gy);
-    ctx.lineTo(wires.gx, wires.bus);
-    ctx.moveTo(Math.min(...wires.rails, wires.gx), wires.bus);
-    ctx.lineTo(Math.max(...wires.rails, wires.gx), wires.bus);
-    nodes.forEach((node, n) => {
-      if (node.down) return;
-      const stops = wires.stops[n];
-      ctx.moveTo(wires.rails[n], wires.bus);
-      ctx.lineTo(wires.rails[n], stops[stops.length - 1].y);
-      stops.forEach((stop) => { ctx.moveTo(wires.rails[n], stop.y); ctx.lineTo(stop.x, stop.y); });
-    });
-    ctx.stroke();
-
-    ctx.strokeStyle = colour.key;
-    ctx.lineWidth = 6;
-    dots = dots.filter((dot) => {
-      if (!pods.includes(dot.pod)) return false;
-      dot.at += dt * 430;
-      const head = pointAt(dot.path, dot.at);
-      if (!head) {
-        served++;
-        $("served").textContent = served;
-        dot.pod.el.animate([{ backgroundColor: colour.key }, {}], 350);
-        return false;
-      }
-      ctx.beginPath();
-      ctx.moveTo(...pointAt(dot.path, Math.max(0, dot.at - 14)));
-      ctx.lineTo(...pointAt(dot.path, Math.max(0, dot.at - 7)));
-      ctx.lineTo(...head);
-      ctx.stroke();
-      return true;
-    });
-
-    shards = shards.filter((s) => {
-      s.life -= dt * 1.5;
-      if (s.life <= 0) return false;
-      s.vy += 900 * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      ctx.save();
-      ctx.globalAlpha = s.life;
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.turn + s.life * 5);
-      ctx.fillStyle = s.hot ? colour.key : "#f4f6f8";
-      ctx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size * 0.7);
-      ctx.restore();
-      return true;
-    });
+    ctx.ellipse(x + pitch / 2, y + pitch / 2, r, Math.max(0.6, r * Math.abs(Math.cos(Math.PI * side))), -0.5, 0, 7);
+    ctx.fill();
   };
-
-  const tick = (now) => {
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    if (now > nextDot) {
-      const ready = running();
-      if (ready.length) {
-        const pod = ready[Math.floor(Math.random() * ready.length)];
-        dots.push({ pod, path: route(pod), at: 0 });
-      }
-      nextDot = now + (now < spikeUntil ? 45 : 420);
+  const update = (time, dt) => {
+    grid.fill(0);
+    scenes[current].draw(Math.floor((time - started) / 100));
+    for (let i = 0; i < grid.length; i++) {
+      const goal = poked[i] > time ? 1 - grid[i] : grid[i];
+      if (now[i] === goal) { wait[i] = 0; continue; }
+      if (wait[i] > 0) { wait[i] -= dt; continue; }
+      now[i] = goal > now[i] ? Math.min(1, now[i] + dt / 110) : Math.max(0, now[i] - dt / 110);
+      paintDot(i);
     }
-    draw(dt);
-    frame = requestAnimationFrame(tick);
+  };
+  const tick = (time) => {
+    update(time, Math.min(time - last, 100));
+    last = time;
+    raf = requestAnimationFrame(tick);
+  };
+  const still = () => update(performance.now(), 1e6);
+
+  const show = (name) => {
+    current = name;
+    started = performance.now() + (calm.matches ? 0 : 250);
+    for (let i = 0; i < wait.length; i++) wait[i] = calm.matches ? 0 : (i % COLS) * 7 + Math.random() * 60;
+    keys.forEach((key) => key.setAttribute("aria-pressed", key.dataset.scene === name));
+    const scene = scenes[name];
+    if (scene.title) {
+      title.textContent = scene.title;
+      text.textContent = scene.text;
+      link.textContent = scene.go;
+      link.href = scene.href;
+      link.hidden = false;
+    }
+    if (calm.matches) still();
   };
 
-  $("spike").addEventListener("click", () => {
-    spikeUntil = performance.now() + 3000;
-    nextDot = 0;
-    say(`Traffic spike, shared between ${running().length} pod${running().length === 1 ? "" : "s"}.`);
+  // Walk through the keys alone until the visitor presses one
+  const order = keys.map((key) => key.dataset.scene);
+  const tour = calm.matches ? 0 : setInterval(() => {
+    if (document.hidden || box.matches(":hover, :focus-within")) return;
+    show(order[(order.indexOf(current) + 1) % order.length]);
+  }, 5500);
+  keys.forEach((key, i) => key.addEventListener("click", () => {
+    clearInterval(tour);
+    document.querySelector(".caption").setAttribute("aria-live", "polite");
+    show(key.dataset.scene);
+    sound.flip();
+    sound.note(i + 2);
+  }));
+
+  // Brush the discs with the pointer and they turn over, then turn back
+  if (!calm.matches) display.addEventListener("pointermove", (e) => {
+    const area = display.getBoundingClientRect();
+    const px = ((e.clientX - area.left) / area.width) * COLS;
+    const py = ((e.clientY - area.top) / area.height) * ROWS;
+    for (let y = Math.floor(py) - 2; y <= py + 2; y++) for (let x = Math.floor(px) - 2; x <= px + 2; x++) {
+      if (x < 0 || y < 0 || x >= COLS || y >= ROWS || Math.hypot(x + 0.5 - px, y + 0.5 - py) > 1.9) continue;
+      poked[y * COLS + x] = performance.now() + 700 + Math.random() * 900;
+    }
   });
 
-  new ResizeObserver(measure).observe(board);
-  new MutationObserver(measure).observe(root, { attributeFilter: ["data-paint"] });
-  document.fonts?.ready.then(measure);
-  // Only animate while the board is on screen
+  new ResizeObserver(() => {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    pitch = display.clientWidth / COLS;
+    display.width = display.clientWidth * ratio;
+    display.height = display.clientWidth * ratio * (ROWS / COLS);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    for (let i = 0; i < now.length; i++) paintDot(i);
+    if (calm.matches) still();
+  }).observe(display);
   new IntersectionObserver(([entry]) => {
-    cancelAnimationFrame(frame);
-    if (entry.isIntersecting && !calm.matches) {
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-  }).observe(board);
-
-  measure();
-  heal();
+    cancelAnimationFrame(raf);
+    if (!entry.isIntersecting || calm.matches) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  }).observe(display);
+  loadActivity().then((result) => { data = result; });
 }
 
-// Activity: one falling block per GitHub contribution or solved Codeforces problem
-const blocks = document.getElementById("blocks");
-if (blocks) {
+// Activity: a music box. Every contribution or solved problem is a hole in a paper tape.
+const tape = document.getElementById("tape");
+if (tape) {
   const section = document.getElementById("activity");
-  const text = document.getElementById("activity-text");
-  const buttons = [...section.querySelectorAll("[data-show]")];
-  const ctx = blocks.getContext("2d");
-  const DAYS = 35;
-  const TOP = 84; // space for the labels above the tallest stack
+  const intro = document.getElementById("tape-intro");
+  const readout = document.getElementById("tape-now");
+  const play = document.getElementById("tape-play");
+  const sources = [...section.querySelectorAll("[data-tape]")];
+  const ctx = tape.getContext("2d");
+  const ROWS = 12;
+  const SPEED = 7; // columns a second
+  const TUNE = [0, 2, 4, 3, 5, 4, 6, 7, 6, 4, 5, 3, 2, 1];
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const dayName = (date) => date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   let data = null;
-  let columns = []; // { label, title, count, stack: [{ y, v, tilt }] }
-  let picked = 0;
-  let floor = true;
-  let size = { w: 0, h: 0 };
+  let columns = []; // { row, group } or { row: -1 } for blank paper
+  let groups = [];  // { label, detail, start, count }
+  let at = 0;       // the column under the read head
+  let target = null; // where the tape is gliding to
+  let playing = false;
+  let drag = null;
+  let hits = new Map();
+  let size = { w: 0, h: 0, col: 20 };
   let frame = 0;
   let last = 0;
-  let timer = 0;
 
-  const dayName = (date, month) => date.toLocaleDateString("en-GB", { day: "numeric", month, timeZone: "UTC" });
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-  const views = {
+  const punch = (list) => {
+    columns = [];
+    groups = [];
+    list.forEach((item, g) => {
+      if (!item.count) { columns.push({ row: -1, group: -1 }); return; }
+      groups.push({ ...item, start: columns.length });
+      for (let i = 0; i < item.count; i++) columns.push({ row: Math.min(ROWS - 1, item.base + TUNE[i % TUNE.length]), group: groups.length - 1 });
+      columns.push({ row: -1, group: -1 }, { row: -1, group: -1 });
+    });
+  };
+  const tapes = {
     github() {
-      const end = Date.parse(data.updated);
-      columns = Array.from({ length: DAYS }, (_, i) => {
-        const date = new Date(end - (DAYS - 1 - i) * 864e5);
-        const count = data.github[date.toISOString().slice(0, 10)] || 0;
-        return { count, label: (DAYS - 1 - i) % 7 ? "" : dayName(date, "short"), title: dayName(date, "long") };
-      });
-      const total = columns.reduce((sum, c) => sum + c.count, 0);
-      const best = columns.reduce((a, b) => (b.count > a.count ? b : a));
-      text.textContent = `${plural(total, "GitHub contribution")} in the five weeks to ${dayName(new Date(end), "long")}.`
-        + (best.count ? ` The tallest stack is ${best.title}, with ${best.count}.` : "");
+      const days = lastDays(data);
+      const first = days.findIndex((day) => day.count);
+      punch(days.slice(Math.max(0, first)).map(({ date, count }) => ({ count, base: date.getUTCDay() % 5, label: dayName(date), detail: plural(count, "contribution") })));
+      intro.textContent = "Each hole is one GitHub contribution. Press play to hear my last five weeks.";
+      return `${plural(sum(days.map((d) => d.count)), "contribution")} on ${plural(groups.length, "day")}`;
     },
     codeforces() {
-      const ratings = Object.keys(data.codeforces).map(Number);
-      const hardest = Math.max(...ratings);
-      const top = Math.max(1600, hardest + 200);
-      columns = [];
-      for (let rating = 800; rating <= top; rating += 100) {
-        columns.push({ count: data.codeforces[rating] || 0, label: String(rating), title: `Rated ${rating}` });
-      }
-      const total = columns.reduce((sum, c) => sum + c.count, 0);
-      text.textContent = `${plural(total, "Codeforces problem")} solved, stacked by difficulty. The hardest so far is rated ${hardest}.`;
+      const ratings = Object.keys(data.codeforces).map(Number).sort((a, b) => a - b);
+      punch(ratings.map((rating) => ({ count: data.codeforces[rating], base: Math.min(ROWS - 1, Math.round((rating - 800) / 100)), label: `Rated ${rating}`, short: String(rating), detail: `${data.codeforces[rating]} solved` })));
+      intro.textContent = "Each hole is one Codeforces problem I solved. Harder problems start on higher notes.";
+      return `${plural(sum(Object.values(data.codeforces)), "problem")} solved`;
     },
   };
 
-  const shape = () => {
-    const tallest = Math.max(1, ...columns.map((c) => c.count));
-    const step = size.w / columns.length;
-    return { step, width: Math.min(step - 2, 84), height: Math.min(18, (size.h - TOP) / tallest) };
-  };
-
-  const drop = () => {
-    const { height } = shape();
-    picked = columns.reduce((best, c, i) => (c.count > columns[best].count ? i : best), 0);
-    columns.forEach((column, i) => {
-      column.stack = Array.from({ length: column.count }, (_, n) => ({
-        // y is the height of the block's bottom edge above the floor
-        y: calm.matches ? n * height : size.h + n * height * 2.4 + (i / columns.length) * 420 + Math.random() * 30,
-        v: 0, tilt: Math.random() - 0.5,
-      }));
-    });
-    wake();
-  };
-
-  const step = (dt, height) => {
-    let moving = false;
-    columns.forEach(({ stack }) => stack.forEach((block, n) => {
-      block.v -= 2400 * dt;
-      block.y += block.v * dt;
-      const below = stack[n - 1];
-      const rest = !floor ? -Infinity : below ? below.y + height : 0;
-      if (block.y <= rest) {
-        block.y = rest;
-        const bounce = -block.v * 0.28;
-        block.v = bounce > 60 ? bounce : Math.max(0, below ? below.v : 0);
-      }
-      if (floor ? block.v || block.y > n * height + 0.5 : block.y > -60) moving = true;
-    }));
-    return moving;
+  const headX = () => Math.min(size.w * 0.5, 620);
+  const rowY = (row) => 52 + (ROWS - 1 - row) * ((size.h - 128) / (ROWS - 1));
+  const strike = (i) => {
+    const column = columns[i];
+    if (!column || column.row < 0) return;
+    hits.set(i, performance.now());
+    sound.note(column.row);
+    const group = groups[column.group];
+    readout.textContent = `${group.label}: ${group.detail}`;
   };
 
   const draw = () => {
-    const css = getComputedStyle(root);
-    const key = css.getPropertyValue("--glow").trim();
-    const { step: gap, width, height } = shape();
-    ctx.clearRect(0, 0, size.w, size.h);
-    ctx.textBaseline = "top";
-    columns.forEach((column, i) => {
-      const x = gap * (i + 0.5);
-      if (column.label) {
-        ctx.fillStyle = "rgba(255,255,255,.12)";
-        ctx.fillRect(x - 0.5, 24, 1, size.h);
-        ctx.font = '600 13px "JetBrains Mono", monospace';
-        ctx.textAlign = i === columns.length - 1 && gap < 40 ? "right" : i === 0 && gap < 40 ? "left" : "center";
-        ctx.fillStyle = "#b4bcc6";
-        ctx.fillText(column.label, ctx.textAlign === "right" ? size.w : ctx.textAlign === "left" ? 0 : x, 2);
-      }
-      ctx.fillStyle = "rgba(255,255,255,.28)";
-      ctx.fillRect(x - width / 2, size.h - 3, width, 3);
-      column.stack.forEach((block, n) => {
-        const air = Math.min(1, Math.max(0, block.y - n * height) / 120);
-        ctx.save();
-        ctx.translate(x, size.h - block.y - height / 2);
-        ctx.rotate(block.tilt * air);
-        ctx.fillStyle = i === picked ? key : n % 2 ? "#dfe4e9" : "#f6f8fa";
-        ctx.fillRect(-width / 2, -height / 2 + 0.75, width, height - 1.5);
-        ctx.restore();
-      });
-    });
+    const { w, h, col } = size;
+    const time = performance.now();
+    const x0 = headX() - at * col;
+    ctx.clearRect(0, 0, w, h);
+    const from = Math.max(0, x0 - col * 2);
+    const to = Math.min(w, x0 + (columns.length + 1) * col);
+    ctx.fillStyle = "#e4e4e4";
+    ctx.fillRect(from, 10, to - from, h - 20);
+    ctx.fillStyle = "#c9c9c9";
+    for (let row = 0; row < ROWS; row++) ctx.fillRect(from, rowY(row), to - from, 1);
 
-    // Label on top of the picked stack
-    const column = columns[picked];
-    const x = gap * (picked + 0.5);
-    const top = column.stack.length ? column.stack[column.stack.length - 1].y + height : 0;
-    const y = size.h - top - 50;
-    if (y < 26) return; // still falling
-    ctx.font = '600 15px "Instrument Sans", sans-serif';
-    const half = ctx.measureText(column.title).width / 2;
-    const cx = Math.min(size.w - half, Math.max(half, x));
-    ctx.textAlign = "center";
-    ctx.lineWidth = 6;
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "#050608";
-    ctx.strokeText(column.title, cx, y + 27);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(column.title, cx, y + 27);
-    ctx.font = '800 25px "Archivo", sans-serif';
-    ctx.strokeText(column.count, cx, y);
-    ctx.fillText(column.count, cx, y);
+    const firstCol = Math.max(-2, Math.floor((from - x0) / col));
+    const lastCol = Math.ceil((to - x0) / col);
+    ctx.fillStyle = "#050505";
+    for (let i = firstCol; i < lastCol; i++) for (const y of [22, h - 22]) {
+      ctx.beginPath();
+      ctx.arc(x0 + (i + 0.5) * col, y, 2.6, 0, 7);
+      ctx.fill();
+    }
+    ctx.font = '600 13px "JetBrains Mono", monospace';
+    ctx.textAlign = "left";
+    groups.forEach((group) => {
+      const x = x0 + group.start * col;
+      if (x > w || x < -300) return;
+      ctx.fillStyle = "#050505";
+      ctx.fillRect(x - 1, 34, 2, h - 68);
+      // On short runs the full date would touch the next one, so print something shorter
+      const room = (group.count + 1.4) * col;
+      const label = ctx.measureText(group.label).width < room ? group.label : group.short ?? String(group.count);
+      ctx.fillText(label, x + 7, h - 38);
+    });
+    const radius = Math.min(col * 0.33, 7);
+    for (let i = Math.max(0, firstCol); i < Math.min(columns.length, lastCol); i++) {
+      const { row } = columns[i];
+      if (row < 0) continue;
+      const x = x0 + i * col + col / 2;
+      const age = (time - (hits.get(i) ?? -1e9)) / 600;
+      ctx.fillStyle = "#050505";
+      ctx.beginPath();
+      ctx.arc(x, rowY(row), age < 1 ? radius * (1.7 - 0.7 * age) : radius, 0, 7);
+      ctx.fill();
+      if (age < 1) {
+        ctx.strokeStyle = `rgba(0,0,0,${1 - age})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, rowY(row), radius + age * 26, 0, 7);
+        ctx.stroke();
+      }
+    }
+
+    // Read head: a steel bar with one tooth per note; the tooth jumps when it is struck
+    const hx = headX();
+    ctx.fillStyle = "#1b1b1b";
+    ctx.fillRect(hx - 9, 0, 18, h);
+    ctx.fillStyle = "#8c8c8c";
+    for (let row = 0; row < ROWS; row++) {
+      let jump = 0;
+      hits.forEach((when, i) => { if (columns[i]?.row === row) jump = Math.max(jump, 1 - (time - when) / 260); });
+      ctx.fillStyle = jump > 0 ? "#fff" : "#8c8c8c";
+      const width = 10 + jump * 16;
+      ctx.fillRect(hx - width / 2, rowY(row) - 2.5, width, 5);
+    }
+    hits.forEach((when, i) => { if (time - when > 600) hits.delete(i); });
   };
 
-  const tick = (now) => {
-    // Small fixed steps, so slow screens see the same speed as fast ones
-    let left = Math.min((now - last) / 1000, 0.5);
-    last = now;
-    const { height } = shape();
-    let moving = true;
-    while (left > 0 && moving) {
-      moving = step(Math.min(left, 1 / 60), height);
-      left -= 1 / 60;
+  const moveTo = (next) => {
+    next = Math.min(columns.length, Math.max(-1, next));
+    const a = Math.min(at, next);
+    const b = Math.max(at, next);
+    if (target === null) for (let i = Math.ceil(a - 0.5); i <= Math.floor(b - 0.5); i++) if (i + 0.5 !== at) strike(i);
+    at = next;
+  };
+  const stop = () => { playing = false; play.textContent = "Play"; };
+  const tick = (time) => {
+    const dt = Math.min((time - last) / 1000, 0.2);
+    last = time;
+    if (playing) {
+      moveTo(at + dt * SPEED);
+      if (at >= columns.length) { stop(); target = -1; }
+    } else if (target !== null) {
+      at += (target - at) * Math.min(1, dt * 4);
+      if (Math.abs(target - at) < 0.02) { at = target; target = null; }
     }
     draw();
-    frame = moving ? requestAnimationFrame(tick) : 0;
+    frame = playing || drag || target !== null || hits.size ? requestAnimationFrame(tick) : 0;
   };
-  function wake() {
-    if (calm.matches) { draw(); return; }
+  const wake = () => {
     if (frame) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
-  }
+  };
+
+  const load = (name) => {
+    stop();
+    hits.clear();
+    sources.forEach((button) => button.setAttribute("aria-pressed", button.dataset.tape === name));
+    readout.textContent = tapes[name]();
+    at = calm.matches ? -1 : -Math.ceil(size.w / size.col); // the paper feeds in from the right
+    target = calm.matches ? null : -1;
+    draw();
+    wake();
+  };
+  sources.forEach((button) => button.addEventListener("click", () => load(button.dataset.tape)));
+
+  play.addEventListener("click", () => {
+    if (playing) { stop(); return; }
+    if (target !== null || at >= columns.length - 1) at = -1;
+    target = null;
+    playing = true;
+    play.textContent = "Stop";
+    if (sound.muted) readout.textContent = "Sound is off. Turn it on with the speaker button at the top.";
+    wake();
+  });
+
+  // Pull the tape by hand, forwards or backwards
+  tape.addEventListener("pointerdown", (e) => {
+    if (!columns.length) return;
+    stop();
+    target = null;
+    drag = { x: e.clientX, at };
+    tape.setPointerCapture(e.pointerId);
+    wake();
+  });
+  tape.addEventListener("pointermove", (e) => { if (drag) moveTo(drag.at - (e.clientX - drag.x) / size.col); });
+  const drop = () => { drag = null; };
+  tape.addEventListener("pointerup", drop);
+  tape.addEventListener("pointercancel", drop);
 
   const resize = () => {
     const ratio = Math.min(devicePixelRatio || 1, 2);
-    size = { w: blocks.clientWidth, h: blocks.clientHeight };
-    blocks.width = size.w * ratio;
-    blocks.height = size.h * ratio;
+    size = { w: tape.clientWidth, h: tape.clientHeight, col: tape.clientWidth < 600 ? 16 : 22 };
+    tape.width = size.w * ratio;
+    tape.height = size.h * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (!columns.length) return;
-    const { height } = shape();
-    if (!frame) columns.forEach((c) => c.stack.forEach((block, n) => { block.y = n * height; }));
-    draw();
-  };
-
-  const show = (name) => {
-    buttons.forEach((button) => button.setAttribute("aria-pressed", button.dataset.show === name));
-    clearTimeout(timer);
-    const next = () => { floor = true; views[name](); drop(); };
-    if (!columns.length || calm.matches) { next(); return; }
-    floor = false; // the old blocks fall through before the new ones land
-    wake();
-    timer = setTimeout(next, 480);
-  };
-  buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.show)));
-
-  // Passing the pointer over a stack picks it and knocks it into the air
-  const touch = (e) => {
-    if (!columns.length || !floor) return;
-    const box = blocks.getBoundingClientRect();
-    const i = Math.min(columns.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * columns.length)));
-    if (i === picked && e.type === "pointermove") return;
-    picked = i;
-    if (!calm.matches) columns[i].stack.forEach((block, n) => { block.v = 190 + n * 16; });
-    wake();
-  };
-  blocks.addEventListener("pointermove", touch);
-  blocks.addEventListener("pointerdown", touch);
-
-  // A daily job updates the file in the repository; the copy on the site is the fallback
-  const load = async () => {
-    for (const url of ["https://raw.githubusercontent.com/Shashwatx7/portfolio/main/activity.json", "activity.json"]) {
-      try {
-        const reply = await fetch(url);
-        if (reply.ok) return await reply.json();
-      } catch (e) {}
-    }
-    return null;
+    if (columns.length) draw();
   };
   new IntersectionObserver(async ([entry], observer) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    data = await load();
+    data = await loadActivity();
     if (!data) { section.hidden = true; return; }
-    new ResizeObserver(resize).observe(blocks);
-    new MutationObserver(wake).observe(root, { attributeFilter: ["data-paint"] });
     resize();
-    show("github");
-  }, { threshold: 0.3 }).observe(blocks);
+    new ResizeObserver(resize).observe(tape);
+    load("github");
+  }, { threshold: 0.3 }).observe(tape);
+  // Stop the music when the tape is scrolled away
+  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting && playing) stop(); }).observe(tape);
 }

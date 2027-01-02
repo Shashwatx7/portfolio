@@ -6,8 +6,8 @@
   <title>Shashwat Sharma | Go, Docker, Kubernetes and technical writing</title>
   <meta name="description" content="Third-year student at IIT Roorkee building small Go services with Docker and Kubernetes, and writing tested guides about them.">
   <meta name="author" content="Shashwat Sharma">
-  <meta name="theme-color" content="#e6e9ee" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ebebeb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://shashwatx.dev/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Shashwat Sharma | Go, Docker, Kubernetes and technical writing">
@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://shashwatx.dev/">
   <meta property="og:image" content="https://shashwatx.dev/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=4" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
@@ -26,8 +26,6 @@
     try {
       var t = localStorage.getItem("theme");
       if (t) document.documentElement.dataset.theme = t;
-      var p = localStorage.getItem("paint");
-      if (p) document.documentElement.dataset.paint = p;
     } catch (e) {}
   </script>
   <script src="script.js" defer></script>
@@ -44,6 +42,7 @@
         <li><a href="#contact">Contact</a></li>
       </ul>
       <button id="theme-toggle" class="switch" type="button" aria-label="Switch between light and dark theme"></button>
+      <button id="mute" class="mute" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="speaker" d="M4 9v6h4l5 4.5v-15L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.6 8.6 0 0 1 0 12"/><path class="cross" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     </nav>
   </header>
 
@@ -58,34 +57,19 @@
             <a class="btn" href="#projects">See projects</a>
           </div>
         </div>
-        <div class="cluster" id="cluster" role="group" aria-label="Interactive Kubernetes cluster simulation">
-          <div class="board">
-            <canvas aria-hidden="true"></canvas>
-            <div class="readout">
-              <p><b id="ready">6 of 6</b> pods running</p>
-              <p class="traffic"><b id="served">0</b> requests served</p>
-            </div>
-            <span class="gateway">service</span>
-            <div class="bays">
-            <div class="bay"><span class="bay-name">node-1</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
-            <div class="bay"><span class="bay-name">node-2</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
-            <div class="bay"><span class="bay-name">node-3</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
-            </div>
-            <p class="event" id="event" aria-live="polite">Click any pod to crash it.</p>
+        <div class="console" role="group" aria-label="What I make">
+          <canvas id="dots" width="560" height="280" aria-hidden="true"></canvas>
+          <div class="caption">
+            <div><strong id="caption-title">What do I make?</strong><p id="caption-text">Press a key and the board will show you.</p></div>
+            <a id="caption-link" href="#projects" hidden>View</a>
           </div>
-          <div class="controls">
-            <div class="stepper" role="group" aria-label="Replicas">
-              <button id="fewer" type="button" aria-label="Fewer replicas">&minus;</button>
-              <span><b id="want">6</b> replicas</span>
-              <button id="more" type="button" aria-label="More replicas">+</button>
-            </div>
-            <button id="crash-node" class="tool" type="button">Crash a node</button>
-            <button id="spike" class="tool traffic" type="button">Send traffic</button>
-            <fieldset class="paints"><legend>Site colour</legend>
-              <label class="paint" style="--c:#17326b"><input type="radio" name="paint" value="navy" aria-label="Navy" checked><span></span></label>
-              <label class="paint" style="--c:#2a2f38"><input type="radio" name="paint" value="charcoal" aria-label="Charcoal"><span></span></label>
-              <label class="paint" style="--c:#4a5566"><input type="radio" name="paint" value="steel" aria-label="Steel grey"><span></span></label>
-            </fieldset>
+          <div class="keys">
+            <button type="button" data-scene="podlint" aria-pressed="false">podlint</button>
+            <button type="button" data-scene="shortlink" aria-pressed="false">shortlink</button>
+            <button type="button" data-scene="articles" aria-pressed="false">Articles</button>
+            <button type="button" data-scene="github" aria-pressed="false">GitHub</button>
+            <button type="button" data-scene="codeforces" aria-pressed="false">Codeforces</button>
+            <button type="button" data-scene="email" aria-pressed="false">Email</button>
           </div>
         </div>
       </div>
@@ -188,19 +172,23 @@
       </div>
     </div></section>
 
-    <section id="activity" class="section on-ink activity"><div class="rule" aria-hidden="true"></div><div class="container">
-      <div class="activity-head">
+    <section id="activity" class="section on-ink activity"><div class="rule" aria-hidden="true"></div>
+      <div class="container activity-head">
         <div class="section-head reveal">
-          <h2>Stacking up practice</h2>
-          <p id="activity-text" aria-live="polite">Every block is one GitHub contribution or one solved problem.</p>
+          <h2>Listen to my work</h2>
+          <p id="tape-intro">Each hole is one GitHub contribution. Press play to hear my last five weeks.</p>
         </div>
-        <div class="controls reveal" role="group" aria-label="Choose what the blocks show">
-          <button class="tool" type="button" data-show="github" aria-pressed="true">GitHub</button>
-          <button class="tool" type="button" data-show="codeforces" aria-pressed="false">Codeforces</button>
+        <div class="controls reveal" role="group" aria-label="Choose a tape">
+          <button class="tool" type="button" data-tape="github" aria-pressed="true">GitHub</button>
+          <button class="tool" type="button" data-tape="codeforces" aria-pressed="false">Codeforces</button>
         </div>
       </div>
-      <canvas id="blocks" aria-hidden="true"></canvas>
-    </div></section>
+      <canvas id="tape" aria-hidden="true"></canvas>
+      <div class="container tape-bar">
+        <button id="tape-play" class="tool play" type="button">Play</button>
+        <p id="tape-now">Or drag the paper with your hand.</p>
+      </div>
+    </section>
 
     <section id="contact" class="section on-key contact"><div class="rule" aria-hidden="true"></div>
       <div class="container reveal">
