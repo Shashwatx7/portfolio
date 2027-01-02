@@ -58,39 +58,36 @@
             <a class="btn" href="#projects">See projects</a>
           </div>
         </div>
-        <div class="scene">
-          <div class="panel"><i class="screw"></i><i class="screw"></i><i class="screw"></i><i class="screw"></i>
-            <button id="replay" class="btn primary replay" type="button" hidden>Load ship</button>
-            <label class="dial">Speed <input id="speed" type="range" min="1" max="3" step="1" value="2"><span class="knob" aria-hidden="true"><i></i></span></label>
-            <fieldset><legend>Paint</legend>
+        <div class="cluster" id="cluster" role="group" aria-label="Interactive Kubernetes cluster simulation">
+          <div class="board">
+            <canvas aria-hidden="true"></canvas>
+            <div class="readout">
+              <p><b id="ready">6 of 6</b> pods running</p>
+              <p class="traffic"><b id="served">0</b> requests served</p>
+            </div>
+            <span class="gateway">service</span>
+            <div class="bays">
+            <div class="bay"><span class="bay-name">node-1</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+            <div class="bay"><span class="bay-name">node-2</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+            <div class="bay"><span class="bay-name">node-3</span><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+            </div>
+            <p class="event" id="event" aria-live="polite">Click any pod to crash it.</p>
+          </div>
+          <div class="controls">
+            <div class="stepper" role="group" aria-label="Replicas">
+              <button id="fewer" type="button" aria-label="Fewer replicas">&minus;</button>
+              <span><b id="want">6</b> replicas</span>
+              <button id="more" type="button" aria-label="More replicas">+</button>
+            </div>
+            <button id="crash-node" class="tool" type="button">Crash a node</button>
+            <button id="spike" class="tool traffic" type="button">Send traffic</button>
+            <fieldset class="paints"><legend>Site colour</legend>
               <label class="paint" style="--c:#2340e0"><input type="radio" name="paint" value="cobalt" aria-label="Cobalt" checked><span></span></label>
               <label class="paint" style="--c:#0b5d46"><input type="radio" name="paint" value="green" aria-label="Green"><span></span></label>
               <label class="paint" style="--c:#8f1a30"><input type="radio" name="paint" value="red" aria-label="Red"><span></span></label>
             </fieldset>
           </div>
-          <svg id="scene" viewBox="0 0 680 560" role="img" aria-label="A crane loading a ship with containers labelled go build, docker, tests, kubectl, docs and ship it">
-            <path class="steel" d="M20 28h640v12H20zM40 40h12v520H40zM104 40h12v520h-12zM52 180l52 90v14l-52-90zM104 180l-52 90v14l52-90z"/>
-            <g id="trolley" style="transform:translateX(90px)">
-              <rect class="steel" x="40" y="22" width="52" height="24" rx="4"/>
-              <g transform="translate(0 40)"><rect id="cable" class="rope" x="64" width="4" height="1" style="transform:scaleY(30)"/></g>
-              <g id="hook" style="transform:translateY(70px)"><rect class="steel" x="16" width="100" height="12" rx="3"/></g>
-            </g>
-            <g id="ship"><g id="ship-bob">
-              <path class="cabin" d="M606 344h44v88h-44z"/><path class="glass" d="M613 354h30v12h-30zM613 376h30v12h-30z"/>
-              <g class="cargo" data-x="190" data-y="380" transform="translate(190 380)"><rect class="c-brand" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">go build</text></g>
-              <g class="cargo" data-x="326" data-y="380" transform="translate(326 380)"><rect class="c-alu" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">docker</text></g>
-              <g class="cargo" data-x="462" data-y="380" transform="translate(462 380)"><rect class="c-yellow" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">tests</text></g>
-              <g class="cargo" data-x="190" data-y="330" transform="translate(190 330)"><rect class="c-yellow" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">kubectl</text></g>
-              <g class="cargo" data-x="326" data-y="330" transform="translate(326 330)"><rect class="c-brand" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">docs</text></g>
-              <g class="cargo" data-x="462" data-y="330" transform="translate(462 330)"><rect class="c-alu" width="132" height="48" rx="3"/><path class="ribs" d="M12 5v38M120 5v38M22 5v38M110 5v38"/><text class="box-label" x="66" y="30">ship it</text></g>
-              <path class="hull" d="M150 428h522l-36 92H196z"/><path class="hull-line" d="M160 449h504l-3 8H164z"/>
-            </g></g>
-          </svg>
         </div>
-      </div>
-      <div class="sea" aria-hidden="true">
-        <svg class="back" viewBox="0 0 3360 80" preserveAspectRatio="none" style="width:3360px"><path d="M0 30q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0q60 -26 120 0t120 0V80H0z"/></svg>
-        <svg class="front" viewBox="0 0 3360 80" preserveAspectRatio="none" style="width:3360px"><path d="M0 50q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0q60 -20 120 0t120 0V80H0z"/></svg>
       </div>
     </section>
 
